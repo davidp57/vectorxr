@@ -264,6 +264,15 @@ void TestSamplerWithLogs() {
     Append(link, "50.0 Mbit/s (auto: 1)\n");
     reading = WaitFor(monitor, [](const LinkReading& r) { return r.estimate_mbps && *r.estimate_mbps != 232.0; });
     Expect(reading.estimate_mbps && Near(*reading.estimate_mbps, 150.0, 1e-9), "a line written in two parts was misread");
+    // A spike written while the row was away is history when it comes back.
+    monitor.SetWanted(false);
+    std::this_thread::sleep_for(600ms);
+    Append(link, std::string(kSpike) + "\nx - Link BW: Est 160.0 Mbit/s (auto: 1)\n");
+    std::this_thread::sleep_for(600ms);
+    monitor.SetWanted(true);
+    reading = WaitFor(monitor, [](const LinkReading& r) { return r.estimate_mbps && *r.estimate_mbps == 160.0; });
+    Expect(reading.estimate_mbps && Near(*reading.estimate_mbps, 160.0, 1e-9), "the log was not read after a pause");
+    Expect(reading.spikes == 1, "a spike written while the row was away was counted live");
     // SteamVR shutting down: no link.
     Append(link, std::string(kShutdown) + "\n");
     reading = WaitFor(monitor, [](const LinkReading& r) { return !r.active; });
@@ -282,6 +291,10 @@ void TestSamplerWithLogs() {
 // The sampler starts, samples and stops without a headset (or with one, in "live").
 void TestMonitor(bool live, std::chrono::seconds run) {
     LinkMonitor monitor;
+    if (!live) {
+        // No logs: the machine's own Steam Link sessions stay out of the test.
+        monitor.SetLogsFolder(std::filesystem::temp_directory_path() / "vectorxr_link_tests_no_logs");
+    }
     monitor.SetWanted(true);
     const auto end = LinkClock::now() + run;
     while (LinkClock::now() < end) {

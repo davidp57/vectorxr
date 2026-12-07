@@ -91,6 +91,11 @@ class LogTail {
             partial_.clear();
             live_ = true;
         }
+        if (catch_up_) {
+            // What was appended while nobody read is history.
+            live_ = false;
+            catch_up_ = false;
+        }
         std::array<char, 64 * 1024> buffer;
         while (offset_ < static_cast<std::uint64_t>(size.QuadPart)) {
             OVERLAPPED at{};
@@ -106,6 +111,9 @@ class LogTail {
         live_ = true; // everything appended from here on
         return true;
     }
+
+    // The next read passes what was appended since the last one as history: the row was away meanwhile.
+    void CatchUp() { catch_up_ = true; }
 
     void Close() {
         if (handle_ != INVALID_HANDLE_VALUE) {
@@ -126,7 +134,10 @@ class LogTail {
             return false;
         }
         BY_HANDLE_FILE_INFORMATION info{};
-        GetFileInformationByHandle(handle_, &info);
+        if (!GetFileInformationByHandle(handle_, &info)) {
+            Close();
+            return false;
+        }
         identity_ = {info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow};
         const std::uint64_t size = static_cast<std::uint64_t>(info.nFileSizeHigh) << 32 | info.nFileSizeLow;
         // A file that replaced the one followed is new since: every line is live. The first file's history starts
@@ -180,6 +191,7 @@ class LogTail {
     bool live_{false};
     bool replaced_{false};
     bool skip_partial_{false}; // history starting mid-file: its first line is cut
+    bool catch_up_{false};
 };
 
 // The iphlpapi.dll functions the sampler uses.
@@ -262,6 +274,13 @@ class Pinger {
     // The round trip in milliseconds, or nullopt when lost. Gives up (nullopt, `stopped`) when `stop` turns true.
     std::optional<double> Ping(std::uint32_t address, const std::function<bool()>& stop, bool& stopped) {
         stopped = false;
+        if (pending_) {
+            // A ping given up when the row went away may still complete into this buffer and event.
+            Abandon();
+        }
+        if (!event_) {
+            return std::nullopt; // no event to wait on: IcmpSendEcho2 would block
+        }
         static constexpr char kPayload[] = "VectorXR link ping 32 bytes....";
         const auto start = LinkClock::now();
         ResetEvent(event_);
@@ -445,6 +464,8 @@ void LinkMonitor::Run() {
                 }
                 // What came while the row was away is history now.
                 lock.unlock();
+                link_log.CatchUp();
+                clients_log.CatchUp();
                 pings.Reset();
                 sent.clear();
                 next = LinkClock::now();
