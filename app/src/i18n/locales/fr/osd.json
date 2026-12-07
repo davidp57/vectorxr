@@ -86,6 +86,10 @@
       "label": "Marge de performances",
       "hint": "Marge CPU et GPU par rapport au budget d'image, mémoire vidéo avec la part de Frame Generation, et LIMITÉ PAR CPU ou LIMITÉ PAR GPU lorsque c'est clair. Échantillonné deux fois par seconde, uniquement lorsqu'une disposition l'affiche."
     },
+    "link": {
+      "label": "Qualité du Steam Link",
+      "hint": "Ping vers le casque, débit envoyé par le PC et pings perdus, d'après les logs de Steam et la carte réseau. Steam Link uniquement ; mesuré quatre fois par seconde, seulement quand une mise en page l'affiche."
+    },
     "turbo": {
       "label": "État Turbo",
       "hint": "Distingue désactivé, activé mais arrêté, stratégie active, états de sécurité, et en pause pour Frame Generation."
@@ -105,6 +109,7 @@
   },
   "compactRows": {
     "performanceHint": "Marge CPU et GPU et mémoire vidéo sur une ligne ; le côté limitant est indiqué.",
+    "linkHint": "Ping, débit et pings perdus sur une ligne.",
     "turboHint": "Stratégie actuelle, arrêté, en attente, état de sécurité ou en pause pour Frame Generation.",
     "framegenHint": "Fréquence d'images et fréquences jeu-vers-casque, ou Veille, En pause ou Désactivé.",
     "pivotHint": "État du mouvement sous forme abrégée, plus une ligne Vue instantanée lorsque des Vues instantanées sont configurées."
@@ -208,6 +213,7 @@
     "labels": {
       "performance": "PERFORMANCES",
       "performanceCompact": "PERF.",
+      "link": "LIAISON",
       "turbo": "TURBO",
       "framegen": "FRAME GEN",
       "pivot": "PIVOT",
@@ -230,6 +236,10 @@
     "gpuDetail": "{busy} % occupé, jeu {game} %",
     "vramDetail": "/ {budget} GB",
     "vramDetailWithFramegen": "/ {budget} GB, FG {framegen} MB",
+    "linkPingDetail": "moy. {avg} · max {max}",
+    "linkRateDetail": "cible {target} · estim. {estimate}",
+    "linkLoss": "{percent} perdus",
+    "linkLossDetail": "jitter {jitter} · {spikes} pics",
     "diagnostics": {
       "debugLog": "JOURNAL DE DÉBOGAGE",
       "flowView": "VUE DU FLUX",

@@ -86,6 +86,10 @@
       "label": "Margem de desempenho",
       "hint": "Margem de CPU e GPU em relação ao orçamento de quadro, memória de vídeo com a parcela da Frame Generation, e LIMITE: CPU ou LIMITE: GPU quando está claro. Amostrado duas vezes por segundo, somente enquanto um layout o mostra."
     },
+    "link": {
+      "label": "Qualidade do Steam Link",
+      "hint": "Ping até o headset, o que o PC envia e pings perdidos, a partir dos logs do Steam e do adaptador de rede. Somente Steam Link; medido quatro vezes por segundo, só enquanto um layout o mostrar."
+    },
     "turbo": {
       "label": "Estado do Turbo",
       "hint": "Distingue desativado, ativado mas desligado, estratégia ativa, estados de segurança e pausado pela Frame Generation."
@@ -105,6 +109,7 @@
   },
   "compactRows": {
     "performanceHint": "Margem de CPU e GPU e memória de vídeo em uma linha; o lado limitante é indicado.",
+    "linkHint": "Ping, taxa e pings perdidos em uma linha.",
     "turboHint": "Estratégia atual, desligado, aguardando, estado de segurança ou pausado pela Frame Generation.",
     "framegenHint": "Taxa de quadros e taxas de quadros do jogo para o headset, ou Pronto, Pausado ou Desligado.",
     "pivotHint": "Estado do movimento em um rótulo curto, mais uma linha de Vista fixa quando há Vistas fixas configuradas."
@@ -208,6 +213,7 @@
     "labels": {
       "performance": "DESEMPENHO",
       "performanceCompact": "DESEMP.",
+      "link": "LINK",
       "turbo": "TURBO",
       "framegen": "FRAME GEN",
       "pivot": "PIVOT",
@@ -230,6 +236,10 @@
     "gpuDetail": "uso {busy}%, jogo {game}%",
     "vramDetail": "de {budget} GB",
     "vramDetailWithFramegen": "de {budget} GB, FG {framegen} MB",
+    "linkPingDetail": "média {avg} · máx. {max}",
+    "linkRateDetail": "alvo {target} · est. {estimate}",
+    "linkLoss": "{percent} perdidos",
+    "linkLossDetail": "jitter {jitter} · {spikes} picos",
     "diagnostics": {
       "debugLog": "LOG DE DEPURAÇÃO",
       "flowView": "VISTA DE FLUXO",

@@ -318,6 +318,8 @@ struct OsdSettings {
     show_framegen: bool,
     show_framegen_fps: bool,
     show_performance: bool,
+    // The LINK row: Steam Link's ping, rate and lost pings (off by default).
+    show_link: bool,
     compact_show_runtime: bool,
     compact_show_brand: bool,
     compact_show_app: bool,
@@ -327,6 +329,7 @@ struct OsdSettings {
     compact_show_pivot: bool,
     compact_show_framegen: bool,
     compact_show_performance: bool,
+    compact_show_link: bool,
     clock_format: String,
     // The expanded rows in order: the rows 0.19.0-0.19.2 layers know, in
     // bodyOrder, and the full order in rowOrder (split_osd_row_order).
@@ -393,6 +396,7 @@ impl Default for OsdSettings {
             show_framegen: true,
             show_framegen_fps: true,
             show_performance: true,
+            show_link: false,
             compact_show_runtime: true,
             compact_show_brand: true,
             compact_show_app: true,
@@ -402,12 +406,13 @@ impl Default for OsdSettings {
             compact_show_pivot: false,
             compact_show_framegen: false,
             compact_show_performance: false,
+            compact_show_link: false,
             clock_format: "24".into(),
             // Already split (split_osd_row_order): the default file is
             // written without normalize_config.
             body_order: LEGACY_OSD_ROWS.iter().map(|row| row.to_string()).collect(),
             row_order: Some(
-                ["graph", "performance", "turbo", "framegen", "pivot", "modules"]
+                ["graph", "performance", "link", "turbo", "framegen", "pivot", "modules"]
                     .iter()
                     .map(|row| row.to_string())
                     .collect(),
@@ -3656,7 +3661,7 @@ mod tests {
         assert_eq!(legacy.osd.body_order, ["graph", "turbo", "framegen", "pivot", "modules"]);
         assert_eq!(
             legacy.osd.row_order.as_deref(),
-            Some(&["graph", "performance", "turbo", "framegen", "pivot", "modules"].map(String::from)[..])
+            Some(&["graph", "performance", "link", "turbo", "framegen", "pivot", "modules"].map(String::from)[..])
         );
         let mut input = serde_json::json!({"enabled":true,"compact":true,"visibleOnStart":false,
             "horizontalDegrees":-30.0,"verticalDegrees":15.0,"distanceMeters":2.0,"scale":75.0,

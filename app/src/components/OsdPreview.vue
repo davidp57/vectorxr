@@ -20,7 +20,7 @@ const legible = defineModel<boolean>('legible', { default: false })
 const edgeId = useId()
 const emit = defineEmits<{ position: [horizontal: number, vertical: number] }>()
 const accent = computed(() => props.settings.accent === 'custom' ? props.settings.customColor : osdAccentColors[props.settings.accent])
-const flags = { graph: 'showGraph', performance: 'showPerformance', turbo: 'showTurbo', framegen: 'showFramegen', pivot: 'showPivot', modules: 'showModules' } as const
+const flags = { graph: 'showGraph', performance: 'showPerformance', link: 'showLink', turbo: 'showTurbo', framegen: 'showFramegen', pivot: 'showPivot', modules: 'showModules' } as const
 const expandedHeader = computed(() => {
   const s = props.settings, clockX = s.showClock ? 790 : 932, tagX = s.showBrand ? 200 : 28
   const appX = tagWidth.value ? tagX + tagWidth.value + 18 : tagX
@@ -28,8 +28,8 @@ const expandedHeader = computed(() => {
     clockX, tagX, appX, runtimeX: s.showRuntime ? (s.showApp ? Math.floor((appX + clockX) / 2) : appX) : clockX }
 })
 // Row heights as the layer draws them; Frame Generation's row has a second
-// line while it generates, Performance its details, and Pivot one for Snap Views.
-const rowHeight = (row: OsdBodyRow) => row === 'graph' ? 156 : row === 'framegen' || row === 'performance' ? 80 : row === 'pivot' && props.pivotSnapLine ? 84 : 52
+// line while it generates, Performance and Link their details, and Pivot one for Snap Views.
+const rowHeight = (row: OsdBodyRow) => row === 'graph' ? 156 : row === 'framegen' || row === 'performance' || row === 'link' ? 80 : row === 'pivot' && props.pivotSnapLine ? 84 : 52
 const rows = computed(() => {
   let y = 190 - expandedHeader.value.shift
   return props.settings.bodyOrder.filter(row => props.settings[flags[row]]).map(row => {
@@ -64,6 +64,7 @@ const framegenShown = computed(() => {
 const labels = computed<Record<OsdBodyRow, [string, string]>>(() => ({
   graph: ['', ''],
   performance: [ot('osd.preview.labels.performance'), ''],
+  link: [ot('osd.preview.labels.link'), ''],
   turbo: [ot('osd.preview.labels.turbo'), framegenShown.value ? ot('osd.preview.turboPausedForFramegen') : ot('osd.preview.turboAsyncExperimental')],
   framegen: [ot('osd.preview.labels.framegen'), ot('osd.preview.framegenState')],
   pivot: [ot('osd.preview.labels.pivot'), ot('osd.preview.pivotState')],
@@ -79,6 +80,12 @@ const sample = computed(() => {
 const performance = computed(() => framegenShown.value
   ? { target: ot('osd.preview.performanceTarget', { fps: 45 }), cells: [['CPU +56%', ot('osd.preview.cpuDetail', { ms: '9.8', thread: 61 })], ['GPU +9%', ot('osd.preview.gpuDetail', { busy: 91, game: 74 })], ['VRAM 11.4 GB', ot('osd.preview.vramDetailWithFramegen', { budget: '14.2', framegen: 612 })]] }
   : { target: ot('osd.preview.performanceTarget', { fps: 90 }), cells: [['CPU +32%', ot('osd.preview.cpuDetail', { ms: '7.6', thread: 84 })], ['GPU +18%', ot('osd.preview.gpuDetail', { busy: 82, game: 70 })], ['VRAM 9.8 GB', ot('osd.preview.vramDetail', { budget: '14.2' })]] })
+// The LINK row's sample, as the layer words it (DescribeLink): ping to the
+// headset, what the PC sends it, and the pings lost.
+const link = computed(() => ({ kind: 'Wi-Fi', cells: [ // i18n-ignore
+  ['3.4 ms', ot('osd.preview.linkPingDetail', { avg: '2.9', max: '12' })],
+  ['182 Mbps', ot('osd.preview.linkRateDetail', { target: 230, estimate: 232 })], // i18n-ignore
+  [ot('osd.preview.linkLoss', { percent: '0.4%' }), ot('osd.preview.linkLossDetail', { jitter: '1.1', spikes: 0 })]] }))
 let drag: { x: number; y: number; h: number; v: number; unit: number } | null = null
 function start(event: PointerEvent) {
   if (event.button !== 0 || legible.value) return
@@ -124,6 +131,10 @@ function move(event: PointerEvent) {
               <text x="30" y="22" font-size="20" fill="#94a5b8">{{ ot('osd.preview.labels.performanceCompact') }}</text>
               <foreignObject :x="compactLayout.statusValueX" :width="panelWidth - compactLayout.statusValueX - 28" height="36"><div class="body-value" style="color: #e9f0f8">{{ performance.cells[0][0] }}<span class="separator">  /  </span>{{ performance.cells[1][0] }}<span class="separator">  /  </span>{{ performance.cells[2][0] }}</div></foreignObject>
             </g>
+            <g v-if="settings.compactShowLink" :transform="`translate(0 ${compactLayout.linkY})`">
+              <text x="30" y="22" font-size="20" fill="#94a5b8">{{ ot('osd.preview.labels.link') }}</text>
+              <foreignObject :x="compactLayout.statusValueX" :width="panelWidth - compactLayout.statusValueX - 28" height="36"><div class="body-value" style="color: #e9f0f8">{{ link.cells[0][0] }}<span class="separator">  /  </span>{{ link.cells[1][0] }}<span class="separator">  /  </span>{{ link.cells[2][0] }}</div></foreignObject>
+            </g>
             <g v-if="settings.compactShowTurbo" :transform="`translate(0 ${compactLayout.turboY})`">
               <text x="30" y="22" font-size="20" fill="#94a5b8">{{ ot('osd.preview.labels.turbo') }}</text>
               <foreignObject :x="compactLayout.statusValueX" :width="panelWidth - compactLayout.statusValueX - 28" height="36"><div class="body-value" :style="{ color: accent }">{{ framegenShown ? ot('osd.preview.turboPausedForFramegen') : ot('osd.preview.turboAsyncCompact') }}</div></foreignObject>
@@ -155,6 +166,8 @@ function move(event: PointerEvent) {
           <template v-if="row.key === 'graph'"><rect x="28" width="904" height="130" fill="#141f2d" /><text x="40" y="22" font-size="18" fill="#94a5b8">{{ ot('osd.preview.frameTimeGraph') }}</text><path d="M40 94 L100 90 160 98 220 94 280 92 340 35 400 87 460 91 520 96 580 92 640 90 700 99 760 88 820 94 920 93" fill="none" :stroke="accent" stroke-width="3" /></template>
           <template v-else-if="row.key === 'performance'"><text x="30" y="20" font-size="20" fill="#94a5b8">{{ ot('osd.preview.labels.performance') }}</text><text x="30" y="50" font-size="20" fill="#94a5b8">{{ performance.target }}</text>
             <g v-for="(cell, index) in performance.cells" :key="index"><foreignObject :x="242 + index * 230" width="220" height="36"><div class="body-value" style="color: #e9f0f8">{{ cell[0] }}</div></foreignObject><foreignObject :x="242 + index * 230" y="30" width="220" height="30"><div class="body-detail">{{ cell[1] }}</div></foreignObject></g></template>
+          <template v-else-if="row.key === 'link'"><text x="30" y="20" font-size="20" fill="#94a5b8">{{ ot('osd.preview.labels.link') }}</text><text x="30" y="50" font-size="20" fill="#94a5b8">{{ link.kind }}</text>
+            <g v-for="(cell, index) in link.cells" :key="index"><foreignObject :x="242 + index * 230" width="220" height="36"><div class="body-value" style="color: #e9f0f8">{{ cell[0] }}</div></foreignObject><foreignObject :x="242 + index * 230" y="30" width="220" height="30"><div class="body-detail">{{ cell[1] }}</div></foreignObject></g></template>
           <template v-else><text x="30" y="20" font-size="20" fill="#94a5b8">{{ labels[row.key][0] }}</text><foreignObject x="242" width="680" height="36"><div class="body-value" :style="{ color: row.key === 'turbo' ? accent : '#e9f0f8' }">{{ labels[row.key][1] }}</div></foreignObject><foreignObject v-if="row.key === 'pivot' && pivotSnapLine" x="242" y="32" width="680" height="36"><div class="body-value">{{ ot('osd.preview.snapState') }}</div></foreignObject>
             <foreignObject v-if="row.key === 'framegen'" x="242" y="30" width="680" height="30"><div class="body-detail">{{ ot('osd.preview.framegenDetail') }}</div></foreignObject></template>
         </g></template>

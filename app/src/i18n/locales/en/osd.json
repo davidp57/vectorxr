@@ -86,6 +86,10 @@
       "label": "Performance headroom",
       "hint": "CPU and GPU headroom against the frame budget, video memory with Frame Generation's share, and CPU-BOUND or GPU-BOUND when it is clear. Sampled twice a second, only while a layout shows it."
     },
+    "link": {
+      "label": "Steam Link quality",
+      "hint": "Ping to the headset, what the PC sends it, and lost pings, from Steam's logs and the network adapter. Steam Link only; sampled four times a second, only while a layout shows it."
+    },
     "turbo": {
       "label": "Turbo state",
       "hint": "Distinguishes disabled, enabled but off, active strategy, safety states, and paused for Frame Generation."
@@ -105,6 +109,7 @@
   },
   "compactRows": {
     "performanceHint": "CPU and GPU headroom and video memory in one line; the bound side says so.",
+    "linkHint": "Ping, rate, and lost pings in one line.",
     "turboHint": "Current strategy, off, waiting, safety state, or paused for Frame Generation.",
     "framegenHint": "Frame rate and game-to-headset frame rates, or Standby, Paused or Off.",
     "pivotHint": "Motion state in a short label, plus a Snap View line when Snap Views are configured."
@@ -208,6 +213,7 @@
     "labels": {
       "performance": "PERFORMANCE",
       "performanceCompact": "PERF",
+      "link": "LINK",
       "turbo": "TURBO",
       "framegen": "FRAME GEN",
       "pivot": "PIVOT",
@@ -230,6 +236,10 @@
     "gpuDetail": "{busy}% busy, game {game}%",
     "vramDetail": "of {budget} GB",
     "vramDetailWithFramegen": "of {budget} GB, FG {framegen} MB",
+    "linkPingDetail": "avg {avg} · max {max}",
+    "linkRateDetail": "target {target} · est. {estimate}",
+    "linkLoss": "{percent} lost",
+    "linkLossDetail": "jitter {jitter} · {spikes} spikes",
     "diagnostics": {
       "debugLog": "DEBUG LOG",
       "flowView": "FLOW VIEW",

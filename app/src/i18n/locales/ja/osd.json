@@ -86,6 +86,10 @@
       "label": "パフォーマンスの余裕",
       "hint": "フレーム予算に対する CPU と GPU の余裕、Frame Generation の分を含むビデオ メモリ、明確な場合は CPU ボトルネックまたは GPU ボトルネックを表示します。1 秒に 2 回、レイアウトに表示されている間のみ取得します。"
     },
+    "link": {
+      "label": "Steam Link の品質",
+      "hint": "ヘッドセットへの ping、PC の送信量、失われた ping（Steam のログとネットワークアダプターから）。Steam Link のみ。レイアウトに表示している間だけ毎秒 4 回計測します。"
+    },
     "turbo": {
       "label": "Turbo の状態",
       "hint": "無効、有効だがオフ、アクティブな戦略、安全状態、Frame Generation のための一時停止を区別して表示します。"
@@ -105,6 +109,7 @@
   },
   "compactRows": {
     "performanceHint": "CPU と GPU の余裕とビデオ メモリを 1 行で表示します。ボトルネックの側はそのことを示します。",
+    "linkHint": "ping、レート、失われた ping を 1 行で。",
     "turboHint": "現在の戦略、オフ、待機中、安全状態、または Frame Generation のための一時停止を表示します。",
     "framegenHint": "フレーム レートとゲームからヘッドセットへのフレーム レート、または待機、一時停止、オフを表示します。",
     "pivotHint": "モーションの状態を短いラベルで表示し、スナップ ビューが構成されている場合はスナップ ビューの行を追加します。"
@@ -208,6 +213,7 @@
     "labels": {
       "performance": "パフォーマンス",
       "performanceCompact": "性能",
+      "link": "リンク",
       "turbo": "TURBO",
       "framegen": "FRAME GEN",
       "pivot": "PIVOT",
@@ -230,6 +236,10 @@
     "gpuDetail": "負荷 {busy}%、ゲーム {game}%",
     "vramDetail": "/ {budget} GB",
     "vramDetailWithFramegen": "/ {budget} GB、FG {framegen} MB",
+    "linkPingDetail": "平均 {avg} · 最大 {max}",
+    "linkRateDetail": "目標 {target} · 推定 {estimate}",
+    "linkLoss": "損失 {percent}",
+    "linkLossDetail": "ジッター {jitter} · スパイク {spikes}",
     "diagnostics": {
       "debugLog": "デバッグログ",
       "flowView": "フロー表示",

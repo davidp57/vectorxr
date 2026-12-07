@@ -86,6 +86,10 @@
       "label": "Zapas wydajności",
       "hint": "Zapas CPU i GPU względem budżetu klatki, pamięć wideo z udziałem Frame Generation oraz LIMIT: CPU lub LIMIT: GPU, gdy jest to jednoznaczne. Próbkowane dwa razy na sekundę, tylko gdy układ to wyświetla."
     },
+    "link": {
+      "label": "Jakość Steam Link",
+      "hint": "Ping do gogli, to, co wysyła PC, i utracone pingi, z logów Steam i karty sieciowej. Tylko Steam Link; mierzone cztery razy na sekundę, tylko gdy układ to pokazuje."
+    },
     "turbo": {
       "label": "Stan Turbo",
       "hint": "Rozróżnia stan wyłączony, włączony, ale nieaktywny, aktywną strategię, stany bezpieczeństwa oraz wstrzymanie dla Frame Generation."
@@ -105,6 +109,7 @@
   },
   "compactRows": {
     "performanceHint": "Zapas CPU i GPU oraz pamięć wideo w jednym wierszu; strona ograniczająca jest oznaczona.",
+    "linkHint": "Ping, przepływność i utracone pingi w jednym wierszu.",
     "turboHint": "Bieżąca strategia, wyłączone, oczekiwanie, stan bezpieczeństwa lub wstrzymanie dla Frame Generation.",
     "framegenHint": "Liczba klatek oraz klatki gry i gogli albo Gotowość, Wstrzymane lub Wył.",
     "pivotHint": "Stan ruchu w krótkiej etykiecie oraz wiersz Widoku skokowego, gdy skonfigurowano Widoki skokowe."
@@ -208,6 +213,7 @@
     "labels": {
       "performance": "WYDAJNOŚĆ",
       "performanceCompact": "WYDAJN.",
+      "link": "ŁĄCZE",
       "turbo": "TURBO",
       "framegen": "FRAME GEN",
       "pivot": "PIVOT",
@@ -230,6 +236,10 @@
     "gpuDetail": "użycie {busy}%, gra {game}%",
     "vramDetail": "z {budget} GB",
     "vramDetailWithFramegen": "z {budget} GB, FG {framegen} MB",
+    "linkPingDetail": "śr. {avg} · maks. {max}",
+    "linkRateDetail": "cel {target} · szac. {estimate}",
+    "linkLoss": "utracono {percent}",
+    "linkLossDetail": "jitter {jitter} · skoki: {spikes}",
     "diagnostics": {
       "debugLog": "DZIENNIK DEBUG",
       "flowView": "WIDOK PRZEPŁYWU",

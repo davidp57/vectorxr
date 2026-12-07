@@ -86,6 +86,10 @@
       "label": "성능 여유",
       "hint": "프레임 예산 대비 CPU 및 GPU 여유, Frame Generation 점유분을 포함한 비디오 메모리, 그리고 명확할 때 CPU 병목 또는 GPU 병목을 표시합니다. 레이아웃에 표시되는 동안에만 초당 두 번 샘플링합니다."
     },
+    "link": {
+      "label": "Steam Link 품질",
+      "hint": "헤드셋까지의 핑, PC가 보내는 양, 손실된 핑(Steam 로그와 네트워크 어댑터 기준). Steam Link 전용이며, 레이아웃에 표시될 때만 초당 4회 측정합니다."
+    },
     "turbo": {
       "label": "Turbo 상태",
       "hint": "사용 안 함, 사용하지만 꺼짐, 활성 전략, 안전 상태, Frame Generation으로 일시 정지를 구분합니다."
@@ -105,6 +109,7 @@
   },
   "compactRows": {
     "performanceHint": "CPU 및 GPU 여유와 비디오 메모리를 한 줄에 표시하며, 병목인 쪽이 표시됩니다.",
+    "linkHint": "핑, 전송률, 손실된 핑을 한 줄로.",
     "turboHint": "현재 전략, 꺼짐, 대기 중, 안전 상태 또는 Frame Generation으로 일시 정지를 표시합니다.",
     "framegenHint": "프레임 속도와 게임 대 헤드셋 프레임 속도, 또는 대기, 일시 정지, 꺼짐을 표시합니다.",
     "pivotHint": "짧은 레이블의 모션 상태와, 스냅 뷰가 구성된 경우 스냅 뷰 줄을 표시합니다."
@@ -208,6 +213,7 @@
     "labels": {
       "performance": "성능",
       "performanceCompact": "성능",
+      "link": "링크",
       "turbo": "TURBO",
       "framegen": "FRAME GEN",
       "pivot": "PIVOT",
@@ -230,6 +236,10 @@
     "gpuDetail": "부하 {busy}%, 게임 {game}%",
     "vramDetail": "/ {budget} GB",
     "vramDetailWithFramegen": "/ {budget} GB, FG {framegen} MB",
+    "linkPingDetail": "평균 {avg} · 최대 {max}",
+    "linkRateDetail": "목표 {target} · 추정 {estimate}",
+    "linkLoss": "손실 {percent}",
+    "linkLossDetail": "지터 {jitter} · 급증 {spikes}",
     "diagnostics": {
       "debugLog": "디버그 로그",
       "flowView": "흐름 보기",

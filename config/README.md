@@ -14,6 +14,7 @@ The current file format supports:
 - OSD `showFramegen` / `compactShowFramegen` and the `framegen` expanded row; saved `bodyOrder` lists without it get the row appended at the end
 - OSD `showFramegenFps` (default on): Frame Generation's state and the headset's frame rate beside the FPS value, in both layouts
 - OSD `showPerformance` (default on) / `compactShowPerformance` (default off) and the `performance` expanded row: CPU and GPU headroom against the frame budget and video memory; saved orders without it get the row appended at the end. Layers of 0.19.2 and earlier reject a `bodyOrder` that names a row they do not know, so the app keeps `bodyOrder` to the rows they know and writes the full order to `rowOrder` (layers since 0.19.3 read `rowOrder` first and skip unknown rows with a warning)
+- OSD `showLink` / `compactShowLink` (both default off) and the `link` expanded row: a Steam Link stream's ping to the headset, what the PC sends it and the pings lost, from Steam's `driver_vrlink.txt` and `remote_connections.txt` logs and the sending network adapter; `--` without a Steam Link. Saved orders without it get the row appended at the end, and it goes to `rowOrder` only
 - Frame Generation's `frameMultiplier` defaults to `dynamic`; `auto`, `2x`, `3x`, and `4x` are the fixed rates
 
 ## Frame Generation motion source
