@@ -18,6 +18,7 @@
 #include "depthxr/settings.h"
 #include "depthxr/osd_graphics.h"
 #include "depthxr/osd_strings.h"
+#include "depthxr/link_monitor.h"
 #include "depthxr/performance_monitor.h"
 
 struct ID3D11Device;
@@ -83,6 +84,8 @@ struct OsdSnapshot {
     // The PERFORMANCE row's text (DescribePerformance), filled while a layout
     // shows the row.
     PerformanceOsdText performance;
+    // The LINK row's text (DescribeLink), filled while a layout shows the row.
+    LinkOsdText link;
 };
 
 struct OsdPresentation {
@@ -119,7 +122,7 @@ struct OsdBitmap {
 };
 
 struct OsdCompactLayout {
-    int width{240}, height{}, header_y{-1}, metrics_y{-1}, status_y{-1}, performance_y{-1}, turbo_y{-1}, framegen_y{-1}, pivot_y{-1};
+    int width{240}, height{}, header_y{-1}, metrics_y{-1}, status_y{-1}, performance_y{-1}, link_y{-1}, turbo_y{-1}, framegen_y{-1}, pivot_y{-1};
     int status_value_x{128};
     int frame_time_x{262};
     std::array<int,4> header_x{-1,-1,-1,-1};
@@ -149,6 +152,10 @@ OsdCompactLayout CompactOsdLayout(const OsdSettings&, const OsdCompactLayoutOpti
 constexpr int kOsdCompactPerformanceWidth = 760;
 // The expanded PERFORMANCE row's height: its values over their details.
 constexpr int kOsdPerformanceRowHeight = 80;
+// The compact panel's width while it shows the LINK row, and the expanded
+// row's height (osd_tests measures the widest line).
+constexpr int kOsdCompactLinkWidth = 700;
+constexpr int kOsdLinkRowHeight = 80;
 // The width the OSD's GDI text takes (the language's font, Segoe UI for
 // English, at `size` pixels), for tests.
 int OsdTextWidth(int size, const std::string& text, bool bold, OsdLanguage language = OsdLanguage::En);

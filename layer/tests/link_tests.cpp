@@ -193,6 +193,10 @@ void TestText() {
     Expect(text.loss_detail == "jitter 1.2 \xC2\xB7 3 spikes" && text.spikes_high,
            "the loss's detail was wrong: " + text.loss_detail);
     Expect(text.compact == "4.2 ms  /  182 Mbps  /  2.5% lost", "the compact line was wrong: " + text.compact);
+    // Over 99 spikes a minute: "99+", so the cell keeps its width.
+    reading.spikes = 120;
+    Expect(DescribeLink(reading).loss_detail == "jitter 1.2 \xC2\xB7 99+ spikes", "many spikes were not capped");
+    reading.spikes = 3;
     // A slow ping, and the newest ping lost.
     reading.ping.last_ms = 25.0;
     Expect(DescribeLink(reading).ping == "25 ms" && DescribeLink(reading).ping_high, "a slow ping was not flagged");

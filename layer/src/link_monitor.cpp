@@ -288,6 +288,7 @@ LinkOsdText DescribeLink(const LinkReading& reading, OsdLanguage language) {
         text.compact = text.ping_detail;
         return text;
     }
+    text.linked = true;
     text.kind = ToString(reading.kind);
     const auto& ping = reading.ping;
     if (!reading.headset) {
@@ -322,11 +323,12 @@ LinkOsdText DescribeLink(const LinkReading& reading, OsdLanguage language) {
         text.loss_high = loss >= kLinkLossHighPercent;
     }
     if (ping.jitter_ms) {
-        text.loss_detail = OsdFormat(language, OsdText::LinkJitter, Fixed(*ping.jitter_ms, 1));
+        text.loss_detail = OsdFormat(language, OsdText::LinkJitter, Fixed(*ping.jitter_ms, *ping.jitter_ms < 10.0 ? 1 : 0));
     }
     text.spikes_high = reading.spikes >= kLinkSpikesHigh;
     text.loss_detail += (text.loss_detail.empty() ? "" : kSeparator) +
-                        OsdFormat(language, OsdText::LinkSpikes, std::to_string(reading.spikes));
+                        OsdFormat(language, OsdText::LinkSpikes,
+                                  reading.spikes > 99 ? std::string("99+") : std::to_string(reading.spikes));
     text.compact = text.ping + "  /  " + text.rate + "  /  " + text.loss;
     return text;
 }

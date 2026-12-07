@@ -147,6 +147,7 @@ struct LinkReading {
 // The OSD's text for a reading. Expanded: three cells (a headline over a detail line) beside the link's kind under the
 // row's label. Compact: the three headlines in one line. "--" without a link.
 struct LinkOsdText {
+    bool linked{false}; // a link is up: the cells hold figures, else ping_detail says why not
     std::string kind;
     std::string ping, ping_detail;
     std::string rate, rate_detail;

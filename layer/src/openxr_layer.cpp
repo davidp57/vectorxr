@@ -2784,6 +2784,8 @@ XrResult OpenXrLayer::EndInstance(XrInstance instance, bool in_runtime) {
     StopTurboAsyncWorker();
     performance_.EndSession(); // stops the sampler (wanted again by PrepareOsd)
     performance_wanted_ = false;
+    link_.Stop(); // likewise
+    link_wanted_ = false;
     // The loader may unload the layer after this returns; let in-flight
     // background input-device setup finish first.
     DrainInputDeviceWork(std::chrono::seconds(2));
@@ -3212,6 +3214,7 @@ XrResult OpenXrLayer::CreateSession(XrInstance instance,
                                : "Direct3D 12 (Frame Generation's Vulkan bridge)");
     // The performance row's sampler reads the game's adapter (the first entry; a bridge's device is on the same
     // one) and Frame Generation's figures. Before the lock: it joins a previous session's sampler thread.
+    link_.SetLogger(&logger_);
     performance_.BeginSession(
         session_graphics.empty() ? std::nullopt : session_graphics.front().adapter_luid,
         [this]() -> std::optional<PerformanceFrameGen> {
@@ -3392,6 +3395,8 @@ XrResult OpenXrLayer::DestroySession(XrSession session) {
     watch.Step("stopping the performance sampler");
     performance_.EndSession(); // stops the sampler (wanted again by PrepareOsd)
     performance_wanted_ = false;
+    link_.Stop(); // likewise
+    link_wanted_ = false;
     bool ending_active = false;
     {
         std::scoped_lock lock(mutex_);
@@ -12836,6 +12841,8 @@ OsdSnapshot OpenXrLayer::BuildOsdSnapshot() const {
     snapshot.framegen_session=framegen_session_enabled_;
     if (resolved_settings_.core.osd.show_performance || resolved_settings_.core.osd.compact_show_performance)
         snapshot.performance=DescribePerformance(performance_.Reading(),language);
+    if (resolved_settings_.core.osd.show_link || resolved_settings_.core.osd.compact_show_link)
+        snapshot.link=DescribeLink(link_.Reading(),language);
     // Diagnostic modes a tester may leave on name themselves after the brand:
     // debug logging (slower, with large traces) and, in a Frame Generation
     // session, a diagnostic view drawn into generated frames.
@@ -12896,6 +12903,12 @@ void OpenXrLayer::PrepareOsd() {
     if (performance_wanted!=performance_wanted_.load(std::memory_order_relaxed)) {
         performance_wanted_.store(performance_wanted, std::memory_order_relaxed);
         performance_.SetWanted(performance_wanted);
+    }
+    // The LINK row's sampler likewise.
+    const bool link_wanted=settings.enabled && after.shown && (after.compact ? settings.compact_show_link : settings.show_link);
+    if (link_wanted!=link_wanted_.load(std::memory_order_relaxed)) {
+        link_wanted_.store(link_wanted, std::memory_order_relaxed);
+        link_.SetWanted(link_wanted);
     }
     if (before.compact!=after.compact) SoundPlayer::Instance().PlayTransition(sound(osd_cycle_sound_,settings.cycle_bindings),after.compact,dll_directory_,resolved_settings_.core.sound_volume);
     if (before.shown!=after.shown) {
@@ -12976,6 +12989,10 @@ void OpenXrLayer::RefreshResolvedSettings() {
     if (!resolved_settings_.core.osd.enabled && performance_wanted_.load(std::memory_order_relaxed)) {
         performance_wanted_.store(false, std::memory_order_relaxed);
         performance_.SetWanted(false);
+    }
+    if (!resolved_settings_.core.osd.enabled && link_wanted_.load(std::memory_order_relaxed)) {
+        link_wanted_.store(false, std::memory_order_relaxed);
+        link_.SetWanted(false);
     }
     osd_last_input_poll_.reset();
     ++osd_settings_revision_;

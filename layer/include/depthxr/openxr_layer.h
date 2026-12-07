@@ -1145,6 +1145,7 @@ class OpenXrLayer {
     std::optional<std::chrono::steady_clock::time_point> osd_last_input_poll_;
     bool osd_toggle_down_{false}, osd_cycle_down_{false}, osd_was_enabled_{false};
     std::atomic<bool> performance_wanted_{false}; // last SetWanted: a shown layout has the PERFORMANCE row
+    std::atomic<bool> link_wanted_{false};        // last SetWanted: a shown layout has the LINK row
     // The binding of each list that last went down: its sound plays for the
     // change it made (none yet: the list's first binding's).
     std::optional<SoundFeedback> osd_toggle_sound_;
@@ -1462,6 +1463,8 @@ class OpenXrLayer {
     // The OSD's PERFORMANCE row: fed by the game's frame calls while the row is shown; its sampler thread reads
     // Frame Generation's status (declared after framegen_, so it stops first).
     PerformanceMonitor performance_;
+    // The OSD's LINK row: its sampler thread follows Steam's logs and pings the headset.
+    LinkMonitor link_;
     bool framegen_session_enabled_{false};  // mutex_
     // A session of this instance started with Frame Generation on: its
     // teardown calls are watched (TeardownWatch). Sessions without it log
