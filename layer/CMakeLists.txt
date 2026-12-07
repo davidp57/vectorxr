@@ -37,6 +37,7 @@ add_library(
     src/math/pivot_view.cpp
     src/math/pivot_yaw.cpp
     src/math/head_prediction.cpp
+    src/math/head_smoothing.cpp
 )
 
 target_include_directories(depthxr_core PUBLIC include)
@@ -1012,6 +1013,10 @@ if(DEPTHXR_BUILD_TESTS)
     target_link_libraries(depthxr_head_prediction_tests PRIVATE depthxr_core)
     add_test(NAME depthxr_head_prediction_tests COMMAND depthxr_head_prediction_tests)
     set_tests_properties(depthxr_head_prediction_tests PROPERTIES TIMEOUT 10)
+    add_executable(depthxr_head_smoothing_tests tests/head_smoothing_tests.cpp)
+    target_link_libraries(depthxr_head_smoothing_tests PRIVATE depthxr_core)
+    add_test(NAME depthxr_head_smoothing_tests COMMAND depthxr_head_smoothing_tests)
+    set_tests_properties(depthxr_head_smoothing_tests PROPERTIES TIMEOUT 10)
     add_executable(depthxr_turbo_trace_tests tests/turbo_trace_tests.cpp)
     target_link_libraries(depthxr_turbo_trace_tests PRIVATE depthxr_core)
     add_test(NAME depthxr_turbo_trace_tests COMMAND depthxr_turbo_trace_tests)
@@ -1100,6 +1105,7 @@ if(DEPTHXR_BUILD_TESTS)
         depthxr_head_prediction_tests
         depthxr_input_modifier_tests
         depthxr_input_press_kind_tests
+        depthxr_head_smoothing_tests
         depthxr_turbo_trace_tests
         depthxr_turbo_recovery_tests
         depthxr_runtime_relay_tests

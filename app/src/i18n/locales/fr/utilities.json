@@ -187,5 +187,87 @@
         "unavailable": "Les écrans du PC sont listés ici dans l'application de bureau VectorXR."
       }
     }
+  },
+  "headSmoothing": {
+    "heading": "Lissage de la tête",
+    "intro": "Lisse la pose de la tête pour que ce qu'un jeu dessine attaché à votre tête, comme l'IHADSS de l'AH-64D dans DCS, cesse de trembler au rythme de votre cœur et des petits mouvements du cou. Le monde reste calé sur votre vraie tête. Désactivé tant que vous ne l'activez pas pour un jeu.",
+    "liveNote": "Les modifications s'appliquent au jeu en cours dès l'enregistrement.",
+    "notes": {
+      "title": "Bon à savoir",
+      "summary": "Ce qui est lissé, et ce qu’il faut désactiver",
+      "what": {
+        "label": "Ce qui est lissé.",
+        "body": "{label} La pose de la tête que VectorXR reçoit du casque, donc tout ce que le jeu place à partir de votre tête. Les mouvements rapides de la tête restent suivis : le lissage n'est fort que lorsque la tête est presque immobile."
+      },
+      "world": {
+        "label": "Le monde ne traîne pas.",
+        "body": "{label} Le jeu fait le rendu depuis la tête lissée, et le casque recale chaque image sur la position réelle de votre tête, comme toujours. Seul ce qui est attaché à la tête est stabilisé."
+      },
+      "together": {
+        "label": "Avec les autres améliorations.",
+        "body": "{label} Quadviews, Pivot et Frame Generation partent tous de la même tête lissée : la zone de focus reste en place."
+      },
+      "separateLayer": {
+        "label": "La couche dcs-hmd-smoothing.",
+        "body": "{label} Si vous utilisiez la couche OpenXR séparée dcs-hmd-smoothing, désactivez-la dans la page Couches OpenXR : avec les deux, la tête serait lissée deux fois."
+      }
+    },
+    "binding": {
+      "label": "Désactiver ou réactiver le lissage de la tête",
+      "description": "Désactive ou réactive le lissage pendant un jeu, dans les jeux où il est activé. Il est actif au lancement de chaque jeu.",
+      "none": "Aucune affectation. Le lissage reste actif partout où il est activé."
+    },
+    "defaultProfile": {
+      "heading": "Profil par défaut",
+      "appliesTo": "S’applique aux jeux sans profil personnalisé activé",
+      "toggleOn": "Profil par défaut activé",
+      "toggleOff": "Profil par défaut désactivé",
+      "offNote": "Désactivé pour les jeux sans profil personnalisé. Les profils personnalisés ci-dessous l’activent toujours pour leurs jeux."
+    },
+    "customProfiles": {
+      "heading": "Profils personnalisés",
+      "description": "Réglez le lissage de la tête par jeu. Le premier profil activé correspondant l'emporte.",
+      "add": "Ajouter un profil",
+      "empty": "Aucun profil personnalisé pour l'instant. Ajoutez un profil pour activer le lissage de la tête dans un jeu, par exemple DCS.",
+      "duplicateApplication": "{application} est déjà ciblée par le profil {profile}. Le premier profil actif l’emporte."
+    },
+    "summary": "Au repos {value} Hz",
+    "fields": {
+      "summary": "Les valeurs par défaut sont celles validées en vol dans DCS avec l'AH-64D. La plupart des joueurs n'ont jamais à les changer.",
+      "advanced": {
+        "heading": "Avancé : réglages du filtre",
+        "validated": "Valeurs validées",
+        "custom": "Valeurs personnalisées",
+        "help": "Un filtre One-Euro : au repos, il ne garde que les mouvements lents de la tête, sous la coupure au repos ; plus la tête bouge vite, plus la coupure monte, et les rotations ne traînent pas. Baissez la coupure au repos pour une image plus stable ; augmentez la réponse à la vitesse si les rotations rapides traînent.",
+        "restore": "Rétablir les valeurs validées"
+      },
+      "rotation": {
+        "heading": "Orientation"
+      },
+      "position": {
+        "heading": "Position"
+      },
+      "minCutoff": {
+        "label": "Coupure au repos (Hz)",
+        "help": "De {min} à {max}. Plus bas, plus stable au repos, avec plus de retard sur les mouvements lents."
+      },
+      "beta": {
+        "label": "Réponse à la vitesse (bêta)"
+      },
+      "rotationBeta": {
+        "help": "De {min} à {max}, par radian par seconde. Plus haut, les rotations rapides passent avec moins de retard."
+      },
+      "positionBeta": {
+        "help": "De {min} à {max}, par mètre par seconde. Plus haut, les mouvements rapides passent avec moins de retard."
+      },
+      "dCutoff": {
+        "label": "Coupure de l’estimation de vitesse (Hz)",
+        "help": "De {min} à {max}. La rapidité avec laquelle la vitesse mesurée suit la tête."
+      },
+      "smoothPosition": {
+        "label": "Lisser la position",
+        "help": "Désactivé : seule l'orientation est lissée. Le cœur ne déplace la tête que d'une fraction de millimètre ; c'est l'orientation qui compte."
+      }
+    }
   }
 }

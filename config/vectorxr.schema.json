@@ -2087,6 +2087,139 @@
         }
       }
     },
+    "headSmoothingSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Head Smoothing's One-Euro filter. Cutoffs are in hertz. The defaults are the values validated in flight in DCS with the AH-64D. The layer rejects the file when a number is out of range.",
+      "properties": {
+        "rotationMinCutoff": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 10,
+          "default": 1,
+          "description": "Orientation cutoff at rest. Lower is steadier at rest, with more lag on slow movements."
+        },
+        "rotationBeta": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "default": 2,
+          "description": "Cutoff added per radian per second of head rotation: higher lets fast turns through with less lag."
+        },
+        "rotationDCutoff": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10,
+          "default": 1,
+          "description": "Cutoff of the rotation speed estimate."
+        },
+        "smoothPosition": {
+          "type": "boolean",
+          "default": true,
+          "description": "Off: only orientation is smoothed and the position stays the headset's."
+        },
+        "positionMinCutoff": {
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 10,
+          "default": 0.5,
+          "description": "Position cutoff at rest."
+        },
+        "positionBeta": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "default": 20,
+          "description": "Cutoff added per metre per second of head movement."
+        },
+        "positionDCutoff": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10,
+          "default": 1,
+          "description": "Cutoff of the position speed estimate."
+        }
+      }
+    },
+    "headSmoothingProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "enabled",
+        "applicationIds",
+        "settings"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "The first enabled profile listing the application wins."
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "custom",
+            "disable"
+          ],
+          "deprecated": true,
+          "description": "Legacy profile mode accepted by the layer for parity with other modules. The desktop app does not write it."
+        },
+        "applicationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "uniqueItems": true
+        },
+        "settings": {
+          "$ref": "#/$defs/headSmoothingSettings"
+        }
+      }
+    },
+    "headSmoothingModule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Head Smoothing: a One-Euro filter on the head pose VectorXR gets from the runtime, so that what a game draws attached to the head (DCS's AH-64D IHADSS) stops shaking with the heartbeat. The game renders from the smoothed head and declares it with its frame, so the compositor keeps the world locked to the real head. Optional; configs without it use the defaults (off).",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Default Profile: smooths the head with the defaults for every application without its own enabled profile."
+        },
+        "toggleBinding": {
+          "$ref": "#/$defs/inputBinding"
+        },
+        "toggleBindings": {
+          "$ref": "#/$defs/inputBindings",
+          "default": [],
+          "description": "Any one of the list's bindings turns the smoothing off or back on in the running game. Empty or absent: no binding. Configs may hold one binding under toggleBinding instead; never both."
+        },
+        "defaults": {
+          "$ref": "#/$defs/headSmoothingSettings"
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/headSmoothingProfile"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "not": {
+            "required": [
+              "toggleBinding",
+              "toggleBindings"
+            ]
+          }
+        }
+      ]
+    },
     "modules": {
       "type": "object",
       "additionalProperties": false,
@@ -2113,6 +2246,9 @@
         },
         "mirror": {
           "$ref": "#/$defs/mirrorModule"
+        },
+        "headsmoothing": {
+          "$ref": "#/$defs/headSmoothingModule"
         }
       }
     },

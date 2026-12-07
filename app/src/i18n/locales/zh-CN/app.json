@@ -20,6 +20,9 @@
     "mirror": {
       "label": "稳定镜像"
     },
+    "headsmoothing": {
+      "label": "头部平滑"
+    },
     "registry": {
       "label": "应用程序注册表",
       "subtitle": "注册应用程序以分配配置文件",

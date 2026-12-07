@@ -23,6 +23,7 @@ import PivotXrTab from './components/tabs/PivotXrTab.vue'
 import QuadViewsTab from './components/tabs/QuadViewsTab.vue'
 import TurboTab from './components/tabs/TurboTab.vue'
 import ScreenshotsTab from './components/tabs/ScreenshotsTab.vue'
+import HeadSmoothingUtility from './components/HeadSmoothingUtility.vue'
 import MirrorUtility from './components/MirrorUtility.vue'
 import { exportConfigFile, loadDebugSources, loadLogSnapshot, loadOpenXrLayers, loadRuntimeStatus, loadSeenApps, loadRuntimePacing, loadTurboMetrics, type LogSnapshot, type OpenXrLayerSnapshot } from './lib/commands'
 import { createDebugPackage, saveDebugPackage } from './lib/debugPackage'
@@ -127,12 +128,12 @@ const screenshotsActive = computed(() => store.state.config.core.screenshot.bind
     : binding.type === 'device' && !!binding.deviceGuid.trim() && !!binding.inputPath.trim(),
 ))
 
-function enhancementActive(moduleId: ModuleId | 'mirror') {
+function enhancementActive(moduleId: ModuleId | 'mirror' | 'headsmoothing') {
   const module = store.state.config.modules[moduleId]
   return module.enabled || module.profiles.some(profile => profile.enabled)
 }
 
-function enhancementStatus(moduleId: ModuleId | 'mirror') {
+function enhancementStatus(moduleId: ModuleId | 'mirror' | 'headsmoothing') {
   return enhancementActive(moduleId) ? t('common.active') : t('common.inactive')
 }
 
@@ -234,6 +235,13 @@ const tabs = computed(() => [
     subtitle: t('app.tabs.pivotxr.subtitle'),
     status: enhancementStatus('pivotxr'),
     enhancementActive: enhancementActive('pivotxr'),
+  },
+  {
+    id: 'headsmoothing' as const,
+    label: t('app.tabs.headsmoothing.label'),
+    subtitle: t('utilities.headSmoothing.heading'),
+    status: enhancementStatus('headsmoothing'),
+    enhancementActive: enhancementActive('headsmoothing'),
   },
   {
     id: 'depthxr' as const,
@@ -634,6 +642,14 @@ async function confirmResetConfig() {
           @add-mirror-profile="store.addMirrorProfile"
           @remove-mirror-profile="store.removeMirrorProfile"
           @sync-mirror-profile-name="store.syncMirrorProfileName"
+        />
+        <HeadSmoothingUtility
+          v-else-if="store.state.activeTab === 'headsmoothing'"
+          :config="store.state.config"
+          :applications="store.state.config.applications"
+          @add-head-smoothing-profile="store.addHeadSmoothingProfile"
+          @remove-head-smoothing-profile="store.removeHeadSmoothingProfile"
+          @sync-head-smoothing-profile-name="store.syncHeadSmoothingProfileName"
         />
         <AppRegistryEditor
           v-else-if="store.state.activeTab === 'registry'"

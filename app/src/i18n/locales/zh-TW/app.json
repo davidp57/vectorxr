@@ -20,6 +20,9 @@
     "mirror": {
       "label": "穩定鏡像"
     },
+    "headsmoothing": {
+      "label": "頭部平滑"
+    },
     "registry": {
       "label": "應用程式登錄",
       "subtitle": "註冊應用程式以指派設定檔",

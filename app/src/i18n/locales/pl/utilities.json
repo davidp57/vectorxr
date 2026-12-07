@@ -187,5 +187,87 @@
         "unavailable": "Monitory komputera są tu wyświetlane w aplikacji VectorXR na komputer."
       }
     }
+  },
+  "headSmoothing": {
+    "heading": "Wygładzanie głowy",
+    "intro": "Wygładza pozę głowy, aby to, co gra rysuje przypięte do głowy, na przykład IHADSS w AH-64D w DCS, przestało drżeć w rytm bicia serca i drobnych ruchów szyi. Świat pozostaje związany z rzeczywistym położeniem głowy. Wyłączone, dopóki nie włączysz go dla gry.",
+    "liveNote": "Zmiany działają w uruchomionej grze zaraz po zapisaniu.",
+    "notes": {
+      "title": "Warto wiedzieć",
+      "summary": "Co jest wygładzane i co wyłączyć",
+      "what": {
+        "label": "Co jest wygładzane.",
+        "body": "{label} Poza głowy, którą VectorXR otrzymuje z gogli, a więc wszystko, co gra umieszcza względem głowy. Szybkie obroty głowy są nadal śledzone: wygładzanie jest silne tylko wtedy, gdy głowa prawie się nie rusza."
+      },
+      "world": {
+        "label": "Świat się nie opóźnia.",
+        "body": "{label} Gra renderuje z wygładzonej głowy, a gogle jak zawsze dopasowują każdą klatkę do rzeczywistego położenia głowy. Uspokaja się tylko to, co jest przypięte do głowy."
+      },
+      "together": {
+        "label": "Z innymi ulepszeniami.",
+        "body": "{label} Quadviews, Pivot i Frame Generation wychodzą z tej samej wygładzonej głowy, więc widok ostrości zostaje na miejscu."
+      },
+      "separateLayer": {
+        "label": "Warstwa dcs-hmd-smoothing.",
+        "body": "{label} Jeśli używałeś osobnej warstwy OpenXR dcs-hmd-smoothing, wyłącz ją na stronie Warstwy OpenXR: przy obu głowa byłaby wygładzana dwa razy."
+      }
+    },
+    "binding": {
+      "label": "Wyłącz lub włącz wygładzanie głowy",
+      "description": "Wyłącza lub ponownie włącza wygładzanie podczas gry, w grach, w których jest włączone. Przy każdym uruchomieniu gry jest włączone.",
+      "none": "Brak przypisania. Wygładzanie pozostaje włączone wszędzie, gdzie je włączono."
+    },
+    "defaultProfile": {
+      "heading": "Profil domyślny",
+      "appliesTo": "Dotyczy gier bez włączonego profilu niestandardowego",
+      "toggleOn": "Profil domyślny włączony",
+      "toggleOff": "Profil domyślny wyłączony",
+      "offNote": "Wyłączone dla gier bez profilu niestandardowego. Profile niestandardowe poniżej nadal włączają je dla swoich gier."
+    },
+    "customProfiles": {
+      "heading": "Profile niestandardowe",
+      "description": "Ustaw wygładzanie głowy dla każdej gry. Wygrywa pierwszy włączony pasujący profil.",
+      "add": "Dodaj profil",
+      "empty": "Brak profili niestandardowych. Dodaj profil, aby włączyć wygładzanie głowy w grze, na przykład w DCS.",
+      "duplicateApplication": "{application} jest już celem profilu {profile}. Wygrywa pierwszy aktywny profil."
+    },
+    "summary": "W spoczynku {value} Hz",
+    "fields": {
+      "summary": "Wartości domyślne to wartości sprawdzone w locie w DCS z AH-64D. Większość graczy nigdy nie musi ich zmieniać.",
+      "advanced": {
+        "heading": "Zaawansowane: ustawienia filtra",
+        "validated": "Wartości sprawdzone",
+        "custom": "Wartości własne",
+        "help": "Filtr One-Euro: w spoczynku zachowuje tylko powolne ruchy głowy, poniżej częstotliwości odcięcia w spoczynku; im szybciej porusza się głowa, tym wyżej rośnie odcięcie, więc obroty się nie opóźniają. Obniż odcięcie w spoczynku, aby obraz był stabilniejszy; zwiększ reakcję na prędkość, jeśli szybkie obroty się opóźniają.",
+        "restore": "Przywróć wartości sprawdzone"
+      },
+      "rotation": {
+        "heading": "Orientacja"
+      },
+      "position": {
+        "heading": "Położenie"
+      },
+      "minCutoff": {
+        "label": "Odcięcie w spoczynku (Hz)",
+        "help": "Od {min} do {max}. Niżej: stabilniej w spoczynku, z większym opóźnieniem powolnych ruchów."
+      },
+      "beta": {
+        "label": "Reakcja na prędkość (beta)"
+      },
+      "rotationBeta": {
+        "help": "Od {min} do {max}, na radian na sekundę. Wyżej: szybkie obroty przechodzą z mniejszym opóźnieniem."
+      },
+      "positionBeta": {
+        "help": "Od {min} do {max}, na metr na sekundę. Wyżej: szybkie ruchy przechodzą z mniejszym opóźnieniem."
+      },
+      "dCutoff": {
+        "label": "Odcięcie oszacowania prędkości (Hz)",
+        "help": "Od {min} do {max}. Jak szybko mierzona prędkość nadąża za głową."
+      },
+      "smoothPosition": {
+        "label": "Wygładzaj położenie",
+        "help": "Wyłączone: wygładzana jest tylko orientacja. Bicie serca przesuwa głowę o ułamek milimetra; liczy się orientacja."
+      }
+    }
   }
 }

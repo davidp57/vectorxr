@@ -20,6 +20,9 @@
     "mirror": {
       "label": "Stabilisierter Spiegel"
     },
+    "headsmoothing": {
+      "label": "Kopfglättung"
+    },
     "registry": {
       "label": "Anwendungsregister",
       "subtitle": "Anwendungen für die Profilzuweisung registrieren",

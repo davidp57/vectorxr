@@ -1907,6 +1907,16 @@ bool SameSettings(const ResolvedRuntimeConfig& lhs, const ResolvedRuntimeConfig&
            lhs.mirror.width == rhs.mirror.width && lhs.mirror.frame_rate == rhs.mirror.frame_rate &&
            lhs.mirror.fill_monitor == rhs.mirror.fill_monitor && lhs.mirror.monitor == rhs.mirror.monitor &&
            SameInputBindings(lhs.mirror.bindings, rhs.mirror.bindings) &&
+           lhs.headsmoothing.enabled == rhs.headsmoothing.enabled &&
+           lhs.headsmoothing.profile_name == rhs.headsmoothing.profile_name &&
+           NearlyEqual(lhs.headsmoothing.rotation_min_cutoff_hz, rhs.headsmoothing.rotation_min_cutoff_hz) &&
+           NearlyEqual(lhs.headsmoothing.rotation_beta, rhs.headsmoothing.rotation_beta) &&
+           NearlyEqual(lhs.headsmoothing.rotation_d_cutoff_hz, rhs.headsmoothing.rotation_d_cutoff_hz) &&
+           lhs.headsmoothing.smooth_position == rhs.headsmoothing.smooth_position &&
+           NearlyEqual(lhs.headsmoothing.position_min_cutoff_hz, rhs.headsmoothing.position_min_cutoff_hz) &&
+           NearlyEqual(lhs.headsmoothing.position_beta, rhs.headsmoothing.position_beta) &&
+           NearlyEqual(lhs.headsmoothing.position_d_cutoff_hz, rhs.headsmoothing.position_d_cutoff_hz) &&
+           SameInputBindings(lhs.headsmoothing.toggle_bindings, rhs.headsmoothing.toggle_bindings) &&
            SameInputBindings(lhs.framegen.toggle_bindings, rhs.framegen.toggle_bindings) &&
            SameInputBindings(lhs.core.screenshot.bindings, rhs.core.screenshot.bindings) &&
            lhs.core.screenshot.eyes == rhs.core.screenshot.eyes && lhs.core.screenshot.folder == rhs.core.screenshot.folder;
@@ -2997,6 +3007,20 @@ XrResult OpenXrLayer::EndInstance(XrInstance instance, bool in_runtime) {
         next_locate_space_ = nullptr;
         next_poll_event_ = nullptr;
         next_locate_views_ = nullptr;
+        {
+            std::scoped_lock relay_lock(head_smoothing_.mutex);
+            head_smoothing_.create_reference_space = nullptr;
+            head_smoothing_.destroy_space = nullptr;
+            head_smoothing_.locate_space = nullptr;
+            head_smoothing_.locate_views = nullptr;
+            // A game may destroy the instance without xrDestroySession: its
+            // spaces go with the instance, and the next session starts clean.
+            head_smoothing_.session = XR_NULL_HANDLE;
+            head_smoothing_.local_space = XR_NULL_HANDLE;
+            head_smoothing_.head_space = XR_NULL_HANDLE;
+            head_smoothing_.view_spaces.clear();
+            head_smoothing_.frames.Clear();
+        }
         next_string_to_path_ = nullptr;
         next_create_action_set_ = nullptr;
         next_destroy_action_set_ = nullptr;
@@ -3259,6 +3283,8 @@ XrResult OpenXrLayer::CreateSession(XrInstance instance,
         vulkan_bridge_.End();
         return result;
     }
+    // Before any of VectorXR's own spaces: they are located through it.
+    StartHeadSmoothing(*session);
     if (d3d11_bridge_.Active()) {
         logger_.Info("Frame Generation's Direct3D 11 bridge: the session is Direct3D 12 and the game renders into "
                      "images shared with it (Varjo focus sharpening is off); " +
@@ -3570,6 +3596,7 @@ XrResult OpenXrLayer::DestroySession(XrSession session) {
     } else {
         watch.Step("in the runtime's xrDestroySession");
     }
+    StopHeadSmoothing(session, !turbo_wait_in_runtime);
     const XrResult result = turbo_wait_in_runtime ? XR_SUCCESS : next_destroy_session_(session);
     turbo_trace_.Stop();
     watch.Step("ending the bridges");
@@ -8706,7 +8733,7 @@ std::optional<PredictionLimitEstimate> OpenXrLayer::ProbeRuntimePredictionLimit(
     }
     for (std::size_t i = 0; i < offsets.size(); ++i) {
         XrSpaceLocation location{XR_TYPE_SPACE_LOCATION};
-        if (XR_FAILED(next_locate_space_(plan.view_space, world_space, now + offsets[i], &location)) ||
+        if (XR_FAILED(RawLocateSpace()(plan.view_space, world_space, now + offsets[i], &location)) ||
             (location.locationFlags & XR_SPACE_LOCATION_ORIENTATION_VALID_BIT) == 0) {
             return std::nullopt;
         }
@@ -8760,7 +8787,7 @@ HeadExtension OpenXrLayer::ExtendHead(const HeadPredictionPlan& plan, XrSpace wo
     const XrTime times[3] = {target, anchors.anchor_time, anchors.anchor_time - tuning.velocity_span_ns};
     XrSpaceLocation located[3] = {{XR_TYPE_SPACE_LOCATION}, {XR_TYPE_SPACE_LOCATION}, {XR_TYPE_SPACE_LOCATION}};
     for (int i = 0; i < 3; ++i) {
-        if (XR_FAILED(next_locate_space_(plan.view_space, world_space, times[i], &located[i])) ||
+        if (XR_FAILED(RawLocateSpace()(plan.view_space, world_space, times[i], &located[i])) ||
             (located[i].locationFlags & kHeadPredictionPoseFlags) != kHeadPredictionPoseFlags) {
             return {};
         }
@@ -8816,7 +8843,7 @@ HeadExtension OpenXrLayer::HeadExtensionFor(const HeadPredictionPlan& plan, XrSp
         // One locate, for the head the runtime answers this moment.
         std::optional<HeadPredictionPose> at;
         XrSpaceLocation located{XR_TYPE_SPACE_LOCATION};
-        if (XR_SUCCEEDED(next_locate_space_(plan.view_space, world_space, target, &located)) &&
+        if (XR_SUCCEEDED(RawLocateSpace()(plan.view_space, world_space, target, &located)) &&
             (located.locationFlags & kHeadPredictionPoseFlags) == kHeadPredictionPoseFlags) {
             at = ToHeadPose(located.pose);
         }
@@ -10451,6 +10478,7 @@ XrResult OpenXrLayer::EndFrame(XrSession session, const XrFrameEndInfo* frame_en
     PollFrameGenToggle();
     PollScreenshotBinding();
     PollMirrorBinding();
+    PollHeadSmoothingToggle();
     PrepareOsd();
     // Capture application-submitted rectangles before synthesized Quadviews
     // rewrites them into two runtime views. Report allocated sizes separately.
@@ -10878,8 +10906,10 @@ XrResult OpenXrLayer::EndFrame(XrSession session, const XrFrameEndInfo* frame_en
             // not hold the layer configuration lock across that downstream
             // call (notably important for DCS and sequenced Turbo pacing).
             lock.unlock();
-            resolved.locate_result = next_locate_space_(
-                canonical_view_space, target_space, pivot_conversion_time, &canonical_in_target);
+            // The head of this frame's views: under Head Smoothing, the
+            // correction of its display time.
+            resolved.locate_result = LocateInternalViewSpace(
+                target_space, pivot_conversion_time, frame_end_info->displayTime, &canonical_in_target);
             lock.lock();
             resolved.locate_duration_us = std::chrono::duration<double, std::micro>(
                 std::chrono::steady_clock::now() - locate_started).count();
@@ -11582,6 +11612,15 @@ XrResult OpenXrLayer::PollEvent(XrInstance instance, XrEventDataBuffer* event_da
     if (change.referenceSpaceType == XR_REFERENCE_SPACE_TYPE_VIEW) {
         return result;
     }
+    {
+        // A recenter moves the head in the reference space without moving
+        // it: Head Smoothing restarts from the new pose instead of easing
+        // toward it.
+        std::scoped_lock relay_lock(head_smoothing_.mutex);
+        if (change.session == head_smoothing_.session) {
+            head_smoothing_.frames.RequestReset();
+        }
+    }
     std::scoped_lock lock(mutex_);
     if (change.session == active_session_) {
         // This runtime says when it recenters: a jump is then real motion.
@@ -11995,8 +12034,8 @@ XrResult OpenXrLayer::LocateViews(XrSession session,
     if (pivotxr_origin_capture_pending_ && resolved_settings_.pivotxr.enabled &&
         internal_view_space_ != XR_NULL_HANDLE && pivot_drive_query) {
         XrSpaceLocation origin_location{XR_TYPE_SPACE_LOCATION};
-        const XrResult origin_result = next_locate_space_(
-            internal_view_space_, view_locate_info->space, internal_locate_time, &origin_location);
+        const XrResult origin_result = LocateInternalViewSpace(
+            view_locate_info->space, internal_locate_time, view_locate_info->displayTime, &origin_location);
         // The head the views were turned to (head prediction), as below.
         origin_location.pose = ToXrPose(ApplyHeadExtension(head_extension, ToHeadPose(origin_location.pose)));
         if (XR_SUCCEEDED(origin_result) &&
@@ -12036,8 +12075,8 @@ XrResult OpenXrLayer::LocateViews(XrSession session,
         double applied_extra_pitch_radians = 0.0;
         XrPosef applied_pose_delta = IdentityPose();
         XrPosef runtime_view_pose = IdentityPose();
-        XrResult pivot_result = next_locate_space_(
-            internal_view_space_, view_locate_info->space, internal_locate_time, &pivot_view_location);
+        XrResult pivot_result = LocateInternalViewSpace(
+            view_locate_info->space, internal_locate_time, view_locate_info->displayTime, &pivot_view_location);
         if (XR_SUCCEEDED(pivot_result)) {
             // Head prediction turned this call's views; the head they are
             // recomposed on takes the same turn about the same point, so the
@@ -12834,6 +12873,7 @@ OsdSnapshot OpenXrLayer::BuildOsdSnapshot() const {
     if (resolved_settings_.core.enabled && resolved_settings_.pivotxr.enabled) add(OsdText::ModulePivot);
     if (turbo_enabled) add(OsdText::ModuleTurbo);
     if (framegen_owns_pacing_.load(std::memory_order_acquire)) add(OsdText::ModuleFrameGen);
+    if (HeadSmoothingOsdActive()) add(OsdText::ModuleHeadSmoothing);
     // A session that began in stereo renders no quad views, though the module is on.
     if (quadviews_session_active_.value_or(false) &&
         (!has_active_primary_view_configuration_ ||
@@ -13048,6 +13088,7 @@ void OpenXrLayer::RefreshResolvedSettings() {
     framegen_.Configure(resolved_settings_.framegen);
     framegen_.SetConfigured(resolved_settings_.core.enabled && resolved_settings_.framegen.enabled);
     UpdateMirrorSettingsLocked(previous);
+    UpdateHeadSmoothingSettingsLocked(previous);
     // Turbo decouples the app from runtime pacing; Frame Generation locks it
     // to half the refresh. A session Frame Generation owns keeps Turbo off.
     turbo_yielded_to_framegen_ = false;
@@ -13384,6 +13425,9 @@ void OpenXrLayer::CaptureInstanceFunctions() {
     if (XR_SUCCEEDED(next_get_instance_proc_addr_(instance_, "xrLocateViews", &function))) {
         next_locate_views_ = reinterpret_cast<PFN_xrLocateViews>(function);
     }
+    // Head Smoothing between VectorXR and the runtime, on every pose
+    // VectorXR asks for from here on (it passes them through while off).
+    InstallHeadSmoothingRelay();
 
     function = nullptr;
     if (XR_SUCCEEDED(next_get_instance_proc_addr_(instance_, "xrStringToPath", &function))) {
@@ -16316,6 +16360,13 @@ void OpenXrLayer::LogResolvedSettings(const ResolvedRuntimeConfig& settings) {
            << ", mirrorAspect=" << ToString(settings.mirror.aspect) << ", mirrorWidth=" << settings.mirror.width
            << ", mirrorFrameRate=" << settings.mirror.frame_rate
            << ", mirrorFillMonitor=" << settings.mirror.fill_monitor << ", mirrorMonitor=" << settings.mirror.monitor
+           << ", headSmoothingEnabled=" << settings.headsmoothing.enabled
+           << ", headSmoothingProfile=" << settings.headsmoothing.profile_name
+           << ", headSmoothingRotation=" << settings.headsmoothing.rotation_min_cutoff_hz << "/"
+           << settings.headsmoothing.rotation_beta << "/" << settings.headsmoothing.rotation_d_cutoff_hz
+           << ", headSmoothingPosition=" << (settings.headsmoothing.smooth_position ? "on " : "off ")
+           << settings.headsmoothing.position_min_cutoff_hz << "/" << settings.headsmoothing.position_beta << "/"
+           << settings.headsmoothing.position_d_cutoff_hz
            << ", framegenEnabled=" << settings.framegen.enabled
            << ", framegenProfile=" << settings.framegen.profile_name
            << ", framegenMode=" << ToString(settings.framegen.synthesis_mode)
@@ -17737,6 +17788,348 @@ void OpenXrLayer::PollFrameGenToggle() {
                  BindingLabel(binding) + ".");
     SoundPlayer::Instance().PlayTransition(binding.sound, enabled, dll_directory_, resolved_settings_.core.sound_volume);
 #endif
+}
+
+namespace {
+
+constexpr XrSpaceLocationFlags kHeadSmoothingPoseFlags =
+    XR_SPACE_LOCATION_ORIENTATION_VALID_BIT | XR_SPACE_LOCATION_POSITION_VALID_BIT;
+constexpr XrViewStateFlags kHeadSmoothingViewFlags = XR_VIEW_STATE_ORIENTATION_VALID_BIT | XR_VIEW_STATE_POSITION_VALID_BIT;
+
+SmoothingPose ToSmoothingPose(const XrPosef& pose) {
+    return {{pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w},
+            {pose.position.x, pose.position.y, pose.position.z}};
+}
+
+XrPosef ToXrPose(const SmoothingPose& pose) {
+    return {{static_cast<float>(pose.orientation.x), static_cast<float>(pose.orientation.y),
+             static_cast<float>(pose.orientation.z), static_cast<float>(pose.orientation.w)},
+            {static_cast<float>(pose.position.x), static_cast<float>(pose.position.y),
+             static_cast<float>(pose.position.z)}};
+}
+
+HeadSmoothingTuning ToHeadSmoothingTuning(const HeadSmoothingSettings& settings) {
+    HeadSmoothingTuning tuning;
+    tuning.rotation = {settings.rotation_min_cutoff_hz, settings.rotation_beta, settings.rotation_d_cutoff_hz};
+    tuning.position = {settings.position_min_cutoff_hz, settings.position_beta, settings.position_d_cutoff_hz};
+    tuning.smooth_position = settings.smooth_position;
+    return tuning;
+}
+
+bool SameHeadSmoothingSettings(const HeadSmoothingResolvedSettings& lhs, const HeadSmoothingResolvedSettings& rhs) {
+    return lhs.enabled == rhs.enabled && lhs.profile_name == rhs.profile_name &&
+           lhs.rotation_min_cutoff_hz == rhs.rotation_min_cutoff_hz && lhs.rotation_beta == rhs.rotation_beta &&
+           lhs.rotation_d_cutoff_hz == rhs.rotation_d_cutoff_hz && lhs.smooth_position == rhs.smooth_position &&
+           lhs.position_min_cutoff_hz == rhs.position_min_cutoff_hz && lhs.position_beta == rhs.position_beta &&
+           lhs.position_d_cutoff_hz == rhs.position_d_cutoff_hz;
+}
+
+} // namespace
+
+XrResult OpenXrLayer::HeadSmoothingCreateReferenceSpaceThunk(XrSession session,
+                                                             const XrReferenceSpaceCreateInfo* create_info,
+                                                             XrSpace* space) {
+    return Instance().HeadSmoothingCreateReferenceSpace(session, create_info, space);
+}
+
+XrResult OpenXrLayer::HeadSmoothingDestroySpaceThunk(XrSpace space) {
+    return Instance().HeadSmoothingDestroySpace(space);
+}
+
+XrResult OpenXrLayer::HeadSmoothingLocateSpaceThunk(XrSpace space, XrSpace base_space, XrTime time,
+                                                    XrSpaceLocation* location) {
+    return Instance().HeadSmoothingLocateSpace(space, base_space, time, location);
+}
+
+XrResult OpenXrLayer::HeadSmoothingLocateViewsThunk(XrSession session, const XrViewLocateInfo* locate_info,
+                                                    XrViewState* view_state, uint32_t capacity, uint32_t* count,
+                                                    XrView* views) {
+    return Instance().HeadSmoothingLocateViews(session, locate_info, view_state, capacity, count, views);
+}
+
+void OpenXrLayer::InstallHeadSmoothingRelay() {
+    HeadSmoothingRelay& relay = head_smoothing_;
+    std::scoped_lock lock(relay.mutex);
+    relay.create_reference_space = next_create_reference_space_;
+    relay.destroy_space = next_destroy_space_;
+    relay.locate_space = next_locate_space_;
+    relay.locate_views = next_locate_views_;
+    // Only with all four: a runtime missing one keeps its own functions.
+    if (!relay.create_reference_space || !relay.destroy_space || !relay.locate_space || !relay.locate_views) {
+        return;
+    }
+    next_create_reference_space_ = &HeadSmoothingCreateReferenceSpaceThunk;
+    next_destroy_space_ = &HeadSmoothingDestroySpaceThunk;
+    next_locate_space_ = &HeadSmoothingLocateSpaceThunk;
+    next_locate_views_ = &HeadSmoothingLocateViewsThunk;
+}
+
+XrResult OpenXrLayer::HeadSmoothingCreateReferenceSpace(XrSession session,
+                                                        const XrReferenceSpaceCreateInfo* create_info,
+                                                        XrSpace* space) {
+    HeadSmoothingRelay& relay = head_smoothing_;
+    const XrResult result = relay.create_reference_space(session, create_info, space);
+    if (XR_SUCCEEDED(result) && create_info && space &&
+        create_info->referenceSpaceType == XR_REFERENCE_SPACE_TYPE_VIEW) {
+        std::scoped_lock lock(relay.mutex);
+        relay.view_spaces[*space] = {session, create_info->poseInReferenceSpace};
+    }
+    return result;
+}
+
+XrResult OpenXrLayer::HeadSmoothingDestroySpace(XrSpace space) {
+    HeadSmoothingRelay& relay = head_smoothing_;
+    const XrResult result = relay.destroy_space(space);
+    if (XR_SUCCEEDED(result)) {
+        // Only once it is gone: a refused destroy leaves a VIEW space alive.
+        std::scoped_lock lock(relay.mutex);
+        relay.view_spaces.erase(space);
+    }
+    return result;
+}
+
+HeadSmoothingFrames::Frame OpenXrLayer::HeadSmoothingFrameLocked(XrTime time, bool advance) {
+    HeadSmoothingRelay& relay = head_smoothing_;
+    const HeadSmoothingFrames::Frame frame = relay.frames.For(
+        time,
+        [&]() -> std::optional<SmoothingPose> {
+            if (!advance) {
+                return std::nullopt;
+            }
+            XrSpaceLocation head{XR_TYPE_SPACE_LOCATION};
+            if (XR_FAILED(relay.locate_space(relay.head_space, relay.local_space, time, &head)) ||
+                (head.locationFlags & kHeadSmoothingPoseFlags) != kHeadSmoothingPoseFlags) {
+                return std::nullopt;
+            }
+            return ToSmoothingPose(head.pose);
+        },
+        relay.tuning, relay.on);
+    if (relay.frames.Jumps() != relay.jumps_logged) {
+        relay.jumps_logged = relay.frames.Jumps();
+        logger_.Info("Head Smoothing: the head jumped (a recentering?); the filter restarted.");
+    }
+    return frame;
+}
+
+XrResult OpenXrLayer::HeadSmoothingLocateViews(XrSession session, const XrViewLocateInfo* locate_info,
+                                               XrViewState* view_state, uint32_t capacity, uint32_t* count,
+                                               XrView* views) {
+    HeadSmoothingRelay& relay = head_smoothing_;
+    const XrResult result = relay.locate_views(session, locate_info, view_state, capacity, count, views);
+    if (XR_FAILED(result) || !locate_info || !view_state || !count || capacity == 0 || !views) {
+        return result;
+    }
+    std::scoped_lock lock(relay.mutex);
+    // Views located in a VIEW space are head-relative: they move rigidly
+    // with the head, the same numbers on the smoothed head. VectorXR's eye
+    // offsets are such a locate, at a time that is not a display time: it
+    // does not step the filter either.
+    if (!relay.configured || session != relay.session || relay.view_spaces.contains(locate_info->space)) {
+        return result;
+    }
+    const HeadSmoothingFrames::Frame frame = HeadSmoothingFrameLocked(locate_info->displayTime, true);
+    if (!frame.active || (view_state->viewStateFlags & kHeadSmoothingViewFlags) != kHeadSmoothingViewFlags) {
+        return result;
+    }
+    XrSpaceLocation head{XR_TYPE_SPACE_LOCATION};
+    if (XR_FAILED(relay.locate_space(relay.head_space, locate_info->space, locate_info->displayTime, &head)) ||
+        (head.locationFlags & kHeadSmoothingPoseFlags) != kHeadSmoothingPoseFlags) {
+        return result;
+    }
+    // One rigid correction for every view (both eyes, the quad views):
+    // their separation and layout are untouched.
+    const SmoothingPose correction = HeadViewCorrection(ToSmoothingPose(head.pose), frame.delta);
+    for (uint32_t i = 0; i < std::min(capacity, *count); ++i) {
+        views[i].pose = ToXrPose(Multiply(ToSmoothingPose(views[i].pose), correction));
+    }
+    return result;
+}
+
+XrResult OpenXrLayer::HeadSmoothingLocateSpace(XrSpace space, XrSpace base_space, XrTime time,
+                                               XrSpaceLocation* location) {
+    return HeadSmoothingLocateSpaceAt(space, base_space, time, time, location);
+}
+
+XrResult OpenXrLayer::LocateInternalViewSpace(XrSpace base_space, XrTime time, XrTime frame_time,
+                                              XrSpaceLocation* location) {
+    if (!head_smoothing_.locate_space) {
+        return next_locate_space_(internal_view_space_, base_space, time, location);
+    }
+    return HeadSmoothingLocateSpaceAt(internal_view_space_, base_space, time, frame_time, location);
+}
+
+XrResult OpenXrLayer::HeadSmoothingLocateSpaceAt(XrSpace space, XrSpace base_space, XrTime time, XrTime frame_time,
+                                                 XrSpaceLocation* location) {
+    HeadSmoothingRelay& relay = head_smoothing_;
+    const XrResult result = relay.locate_space(space, base_space, time, location);
+    if (XR_FAILED(result) || !location) {
+        return result;
+    }
+    std::scoped_lock lock(relay.mutex);
+    if (!relay.configured || relay.session == XR_NULL_HANDLE) {
+        return result;
+    }
+    const auto space_view = relay.view_spaces.find(space);
+    const auto base_view = relay.view_spaces.find(base_space);
+    // Another session's spaces are not this session's head.
+    const bool space_is_view = space_view != relay.view_spaces.end() && space_view->second.session == relay.session;
+    const bool base_is_view = base_view != relay.view_spaces.end() && base_view->second.session == relay.session;
+    // Neither a VIEW space, or both (they move together): unchanged.
+    if (space_is_view == base_is_view) {
+        return result;
+    }
+    const HeadSmoothingFrames::Frame frame = HeadSmoothingFrameLocked(frame_time, false);
+    if (!frame.active || (location->locationFlags & kHeadSmoothingPoseFlags) != kHeadSmoothingPoseFlags) {
+        return result;
+    }
+    const SmoothingPose pose = ToSmoothingPose(location->pose);
+    if (space_is_view) {
+        const SmoothingPose k = ViewSpaceCorrection(ToSmoothingPose(space_view->second.pose), frame.delta);
+        location->pose = ToXrPose(Multiply(k, pose));
+    } else {
+        const SmoothingPose k = ViewSpaceCorrection(ToSmoothingPose(base_view->second.pose), frame.delta);
+        location->pose = ToXrPose(Multiply(pose, Invert(k)));
+    }
+    return result;
+}
+
+void OpenXrLayer::StartHeadSmoothing(XrSession session) {
+    HeadSmoothingRelay& relay = head_smoothing_;
+    std::scoped_lock lock(relay.mutex);
+    if (!relay.create_reference_space || !relay.destroy_space || !relay.locate_space || !relay.locate_views ||
+        relay.session != XR_NULL_HANDLE) {
+        return;
+    }
+    XrReferenceSpaceCreateInfo info{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
+    info.poseInReferenceSpace = {{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f}};
+    info.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
+    XrSpace local_space = XR_NULL_HANDLE;
+    XrSpace head_space = XR_NULL_HANDLE;
+    XrResult result = relay.create_reference_space(session, &info, &local_space);
+    if (XR_SUCCEEDED(result)) {
+        info.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_VIEW;
+        result = relay.create_reference_space(session, &info, &head_space);
+        if (XR_FAILED(result)) {
+            relay.destroy_space(local_space);
+        }
+    }
+    if (XR_FAILED(result)) {
+        logger_.Error("Head Smoothing is unavailable for this session: the runtime refused its reference spaces "
+                      "(result=" + std::to_string(static_cast<int>(result)) + ").");
+        return;
+    }
+    relay.session = session;
+    relay.local_space = local_space;
+    relay.head_space = head_space;
+    relay.frames.Clear();
+    relay.on = true;
+    relay.jumps_logged = 0;
+}
+
+void OpenXrLayer::StopHeadSmoothing(XrSession session, bool destroy_spaces) {
+    HeadSmoothingRelay& relay = head_smoothing_;
+    std::scoped_lock lock(relay.mutex);
+    if (relay.session == XR_NULL_HANDLE || session != relay.session) {
+        return;
+    }
+    if (destroy_spaces) {
+        relay.destroy_space(relay.head_space);
+        relay.destroy_space(relay.local_space);
+    }
+    relay.session = XR_NULL_HANDLE;
+    relay.local_space = XR_NULL_HANDLE;
+    relay.head_space = XR_NULL_HANDLE;
+    // The session's spaces go with it; a handle may be reused.
+    relay.view_spaces.clear();
+    relay.frames.Clear();
+}
+
+void OpenXrLayer::UpdateHeadSmoothingSettingsLocked(const ResolvedRuntimeConfig& previous) {
+    const HeadSmoothingResolvedSettings& settings = resolved_settings_.headsmoothing;
+    const bool configured = resolved_settings_.core.enabled && settings.enabled;
+    bool turned = false;
+    {
+        HeadSmoothingRelay& relay = head_smoothing_;
+        std::scoped_lock lock(relay.mutex);
+        turned = configured != relay.configured;
+        if (configured && !relay.configured) {
+            // Turned on for the game: on, from a fresh filter.
+            relay.on = true;
+            relay.frames.Clear();
+        }
+        relay.configured = configured;
+        relay.tuning = ToHeadSmoothingTuning(settings);
+    }
+    if (!SameInputBindings(previous.headsmoothing.toggle_bindings, settings.toggle_bindings)) {
+        // A binding held while it is assigned is no press.
+        head_smoothing_last_poll_time_.reset();
+        head_smoothing_pressed_.reset();
+    }
+    if (turned || (configured && !SameHeadSmoothingSettings(previous.headsmoothing, settings))) {
+        if (!configured) {
+            logger_.Info("Head Smoothing is off for this game.");
+        } else {
+            std::ostringstream line;
+            line << "Head Smoothing is on for this game"
+                 << (settings.profile_name.empty() ? std::string() : " (profile " + settings.profile_name + ")")
+                 << ": orientation min cutoff " << settings.rotation_min_cutoff_hz << " Hz, beta "
+                 << settings.rotation_beta << ", speed cutoff " << settings.rotation_d_cutoff_hz << " Hz; position "
+                 << (settings.smooth_position ? "smoothed" : "raw") << ", min cutoff "
+                 << settings.position_min_cutoff_hz << " Hz, beta " << settings.position_beta << ", speed cutoff "
+                 << settings.position_d_cutoff_hz << " Hz.";
+            logger_.Info(line.str());
+        }
+    }
+}
+
+void OpenXrLayer::PollHeadSmoothingToggle() {
+    const std::vector<InputBinding>& bindings = resolved_settings_.headsmoothing.toggle_bindings;
+    bool configured = false;
+    {
+        std::scoped_lock lock(head_smoothing_.mutex);
+        configured = head_smoothing_.configured && head_smoothing_.session != XR_NULL_HANDLE;
+    }
+    // Off for the game, the toggle would flip a state nothing uses: it
+    // waits, primed afresh.
+    if (!configured || bindings.empty()) {
+        head_smoothing_last_poll_time_.reset();
+        return;
+    }
+#if defined(_WIN32)
+    const auto now = std::chrono::steady_clock::now();
+    const bool first_poll = !head_smoothing_last_poll_time_.has_value();
+    if (first_poll || now - *head_smoothing_last_poll_time_ >= kInputBindingPollInterval) {
+        head_smoothing_last_poll_time_ = now;
+        const InputBinding* down = PollInputBindingsDown(bindings);
+        head_smoothing_binding_down_cached_ = down != nullptr;
+        if (down) {
+            head_smoothing_pressed_ = *down;
+        }
+    }
+    const bool down = head_smoothing_binding_down_cached_;
+    if (first_poll) {
+        head_smoothing_binding_was_down_ = down;
+    }
+    const bool pressed = down && !head_smoothing_binding_was_down_;
+    head_smoothing_binding_was_down_ = down;
+    if (!pressed) {
+        return;
+    }
+    bool on = false;
+    {
+        std::scoped_lock lock(head_smoothing_.mutex);
+        head_smoothing_.on = !head_smoothing_.on;
+        on = head_smoothing_.on;
+    }
+    const InputBinding binding = ActingBinding(head_smoothing_pressed_, bindings);
+    logger_.Info(std::string("Head Smoothing ") + (on ? "on" : "off") + " via " + BindingLabel(binding) + ".");
+    SoundPlayer::Instance().PlayTransition(binding.sound, on, dll_directory_, resolved_settings_.core.sound_volume);
+#endif
+}
+
+bool OpenXrLayer::HeadSmoothingOsdActive() const {
+    std::scoped_lock lock(head_smoothing_.mutex);
+    return head_smoothing_.configured && head_smoothing_.on && head_smoothing_.session != XR_NULL_HANDLE;
 }
 
 bool OpenXrLayer::IsTurboActive() {

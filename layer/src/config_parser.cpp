@@ -2742,6 +2742,145 @@ bool ParseMirrorModule(const JsonValue::Object& object, MirrorModuleConfig& out,
     return true;
 }
 
+// The ranges the app's fields allow (app/src/lib/model.ts headSmoothingLimits).
+struct HeadSmoothingNumber {
+    const char* key;
+    double HeadSmoothingSettings::*target;
+    double low;
+    double high;
+};
+
+constexpr HeadSmoothingNumber kHeadSmoothingNumbers[] = {
+    {"rotationMinCutoff", &HeadSmoothingSettings::rotation_min_cutoff_hz, 0.05, 10.0},
+    {"rotationBeta", &HeadSmoothingSettings::rotation_beta, 0.0, 20.0},
+    {"rotationDCutoff", &HeadSmoothingSettings::rotation_d_cutoff_hz, 0.1, 10.0},
+    {"positionMinCutoff", &HeadSmoothingSettings::position_min_cutoff_hz, 0.05, 10.0},
+    {"positionBeta", &HeadSmoothingSettings::position_beta, 0.0, 200.0},
+    {"positionDCutoff", &HeadSmoothingSettings::position_d_cutoff_hz, 0.1, 10.0},
+};
+
+std::string FormatLimit(double value) {
+    std::ostringstream stream;
+    stream << value;
+    return stream.str();
+}
+
+bool ParseHeadSmoothingSettings(const JsonValue::Object& object, const char* field, HeadSmoothingSettings& out,
+                                std::string& error) {
+    static const std::unordered_set<std::string> allowed = {"rotationMinCutoff", "rotationBeta",  "rotationDCutoff",
+                                                            "smoothPosition",    "positionMinCutoff", "positionBeta",
+                                                            "positionDCutoff"};
+    NoteUnknownKeys(object, allowed);
+
+    for (const HeadSmoothingNumber& number : kHeadSmoothingNumbers) {
+        std::optional<double> value;
+        if (!ReadOptionalNumber(object, number.key, value, error)) {
+            return false;
+        }
+        if (!value) {
+            continue;
+        }
+        if (!std::isfinite(*value) || *value < number.low || *value > number.high) {
+            error = std::string(field) + "." + number.key + " must be a number from " + FormatLimit(number.low) +
+                    " to " + FormatLimit(number.high);
+            return false;
+        }
+        out.*number.target = *value;
+    }
+    std::optional<bool> smooth_position;
+    if (!ReadOptionalBool(object, "smoothPosition", smooth_position, error)) {
+        return false;
+    }
+    if (smooth_position) {
+        out.smooth_position = *smooth_position;
+    }
+    return true;
+}
+
+bool ParseHeadSmoothingProfile(const JsonValue& value, HeadSmoothingProfile& out, std::string& error) {
+    const JsonValue::Object* object = RequireObject(value, "headsmoothingProfile", error);
+    if (!object) {
+        return false;
+    }
+
+    static const std::unordered_set<std::string> allowed = {"name", "enabled", "mode", "applicationIds", "settings"};
+    NoteUnknownKeys(*object, allowed);
+
+    const auto application_ids_it = object->find("applicationIds");
+    if (application_ids_it == object->end()) {
+        error = "Missing required field: headsmoothingProfile.applicationIds";
+        return false;
+    }
+    if (!ParseStringArray(application_ids_it->second, "headsmoothingProfile.applicationIds", out.application_ids,
+                          error)) {
+        return false;
+    }
+
+    std::optional<std::string> name;
+    std::optional<bool> enabled;
+    std::optional<ProfileMode> mode;
+    if (!ReadOptionalString(*object, "name", name, error) || !ReadOptionalBool(*object, "enabled", enabled, error) ||
+        !ReadOptionalProfileMode(*object, "mode", mode, error)) {
+        return false;
+    }
+    out.name = name.value_or("New Profile");
+    out.enabled = enabled.value_or(true);
+    out.mode = mode.value_or(ProfileMode::Custom);
+
+    const auto settings_it = object->find("settings");
+    if (settings_it != object->end()) {
+        const JsonValue::Object* settings_object =
+            RequireObject(settings_it->second, "headsmoothingProfile.settings", error);
+        if (!settings_object ||
+            !ParseHeadSmoothingSettings(*settings_object, "headsmoothingProfile.settings", out.settings, error)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ParseHeadSmoothingModule(const JsonValue::Object& object, HeadSmoothingModuleConfig& out, std::string& error) {
+    static const std::unordered_set<std::string> allowed = {"enabled", "toggleBindings", "toggleBinding", "defaults",
+                                                            "profiles"};
+    NoteUnknownKeys(object, allowed);
+
+    std::optional<bool> enabled;
+    if (!ReadOptionalBool(object, "enabled", enabled, error)) {
+        return false;
+    }
+    if (enabled) {
+        out.enabled = *enabled;
+    }
+    if (!ParseToggleBindings(object, "toggleBindings", "toggleBinding", out.toggle_bindings, error)) {
+        return false;
+    }
+
+    const auto defaults_it = object.find("defaults");
+    if (defaults_it != object.end()) {
+        const JsonValue::Object* defaults_object = RequireObject(defaults_it->second, "headsmoothing.defaults", error);
+        if (!defaults_object ||
+            !ParseHeadSmoothingSettings(*defaults_object, "headsmoothing.defaults", out.defaults, error)) {
+            return false;
+        }
+    }
+
+    const auto profiles_it = object.find("profiles");
+    if (profiles_it != object.end()) {
+        const JsonValue::Array* profiles = RequireArray(profiles_it->second, "headsmoothing.profiles", error);
+        if (!profiles) {
+            return false;
+        }
+        for (const JsonValue& profile_value : *profiles) {
+            HeadSmoothingProfile profile;
+            if (!ParseHeadSmoothingProfile(profile_value, profile, error)) {
+                return false;
+            }
+            out.profiles.push_back(std::move(profile));
+        }
+    }
+    return true;
+}
+
 bool ParseFrameGenSettings(const JsonValue::Object& object, const char* field, FrameGenSettings& out,
                            std::string& error) {
     static const std::unordered_set<std::string> allowed = {
@@ -2995,7 +3134,7 @@ bool ParseVectorDocument(const JsonValue::Object& root_object, ConfigDocument& o
         return false;
     }
 
-    static const std::unordered_set<std::string> allowed_modules = {"depthxr", "pivotxr", "quadviews", "turbo", "framegen", "mirror"};
+    static const std::unordered_set<std::string> allowed_modules = {"depthxr", "pivotxr", "quadviews", "turbo", "framegen", "mirror", "headsmoothing"};
     NoteUnknownKeys(*modules_object, allowed_modules);
 
     const auto depth_it = modules_object->find("depthxr");
@@ -3049,6 +3188,16 @@ bool ParseVectorDocument(const JsonValue::Object& root_object, ConfigDocument& o
     if (mirror_it != modules_object->end()) {
         const JsonValue::Object* mirror_object = RequireObject(mirror_it->second, "modules.mirror", error);
         if (!mirror_object || !ParseMirrorModule(*mirror_object, out.mirror, error)) {
+            return false;
+        }
+    }
+
+    // Optional: absent in configs written before Head Smoothing existed.
+    const auto headsmoothing_it = modules_object->find("headsmoothing");
+    if (headsmoothing_it != modules_object->end()) {
+        const JsonValue::Object* headsmoothing_object =
+            RequireObject(headsmoothing_it->second, "modules.headsmoothing", error);
+        if (!headsmoothing_object || !ParseHeadSmoothingModule(*headsmoothing_object, out.headsmoothing, error)) {
             return false;
         }
     }
