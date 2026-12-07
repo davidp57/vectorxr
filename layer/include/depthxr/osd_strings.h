@@ -28,6 +28,8 @@ enum class OsdText {
     FpsTarget, CpuBound, GpuBound, CpuThread, CpuPipelined, CpuTurboPaces, CpuWaiting, GpuBusy, GpuGame,
     GpuNoCounters, GpuReading, VramOf, VramUnknown,
     FrameGenUsesDepth, FrameGenUsesMotionVectors,
+    Link, LinkNone, LinkNoHeadset, LinkNoReply, LinkAvg, LinkMax, LinkEstimate, LinkTarget, LinkLost, LinkJitter,
+    LinkSpikes,
     Count
 };
 
