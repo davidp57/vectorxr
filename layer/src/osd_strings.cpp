@@ -68,6 +68,7 @@ constexpr Entry kEntries[] = {
     {OsdText::ModuleTurbo, {"Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo"}},
     {OsdText::ModuleFrameGen, {"Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen"}},
     {OsdText::ModuleQuadviews, {"Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews"}},
+    {OsdText::ModuleHeadSmoothing, {"Head Smoothing", "头部平滑", "Сглаживание головы", "Suavizado de cabeza", "Suavização da cabeça", "Kopfglättung", "頭部スムージング", "Lissage de la tête", "Wygładzanie głowy", "머리 스무딩", "頭部平滑"}},
     {OsdText::Motion, {"Motion: {0}", "运动：{0}", "Движение: {0}", "Movimiento: {0}", "Movimento: {0}", "Bewegung: {0}", "モーション: {0}", "Mouvement : {0}", "Ruch: {0}", "모션: {0}", "運動：{0}"}},
     {OsdText::MotionReleasing, {"Releasing", "释放中", "Отпускание", "Liberando", "Liberando", "Löst", "解除中", "Relâchement", "Zwalnianie", "해제 중", "釋放中"}},
     {OsdText::MotionContinuousShort, {"Cont", "连续", "Непр.", "Cont.", "Cont.", "Kont.", "連続", "Cont.", "Ciągł.", "연속", "連續"}},
