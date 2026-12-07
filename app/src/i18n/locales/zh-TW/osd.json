@@ -86,6 +86,10 @@
       "label": "效能餘裕",
       "hint": "相對於影格預算的 CPU 與 GPU 餘裕、含 Frame Generation 占用量的視訊記憶體，以及在情況明確時顯示「CPU 瓶頸」或「GPU 瓶頸」。每秒取樣兩次，且僅在版面配置顯示此列時取樣。"
     },
+    "link": {
+      "label": "Steam Link 品質",
+      "hint": "到頭戴裝置的 ping、PC 傳送的速率與遺失的 ping，取自 Steam 記錄與網路卡。僅限 Steam Link；僅在版面顯示時每秒量測四次。"
+    },
     "turbo": {
       "label": "Turbo 狀態",
       "hint": "區分已停用、已啟用但關閉、作用中的策略、安全狀態，以及為 Frame Generation 暫停。"
@@ -105,6 +109,7 @@
   },
   "compactRows": {
     "performanceHint": "以一行顯示 CPU 與 GPU 餘裕及視訊記憶體；造成瓶頸的一方會標示出來。",
+    "linkHint": "一行顯示 ping、速率與遺失的 ping。",
     "turboHint": "目前的策略、關閉、等待中、安全狀態，或為 Frame Generation 暫停。",
     "framegenHint": "影格速率及遊戲到頭戴式裝置的影格速率，或待機、已暫停、關閉。",
     "pivotHint": "以簡短標籤顯示動態狀態，並在設定了吸附視角時加上一行吸附視角資訊。"
@@ -208,6 +213,7 @@
     "labels": {
       "performance": "效能",
       "performanceCompact": "效能",
+      "link": "連線",
       "turbo": "TURBO",
       "framegen": "FRAME GEN",
       "pivot": "PIVOT",
@@ -230,6 +236,10 @@
     "gpuDetail": "占用 {busy}%，遊戲 {game}%",
     "vramDetail": "/ {budget} GB",
     "vramDetailWithFramegen": "/ {budget} GB，FG {framegen} MB",
+    "linkPingDetail": "平均 {avg} · 最大 {max}",
+    "linkRateDetail": "目標 {target} · 估計 {estimate}",
+    "linkLoss": "遺失 {percent}",
+    "linkLossDetail": "抖動 {jitter} · {spikes} 次尖峰",
     "diagnostics": {
       "debugLog": "偵錯記錄",
       "flowView": "光流檢視",

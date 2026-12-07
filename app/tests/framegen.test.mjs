@@ -248,7 +248,7 @@ test('Turbo overlap produces a non-blocking warning naming the affected applicat
 
 test('the OSD Frame Gen rows default sensibly and old saved orders gain the row at the end', () => {
   const osd = defaultOsdSettings()
-  assert.deepEqual(osd.bodyOrder, ['graph', 'performance', 'turbo', 'framegen', 'pivot', 'modules'])
+  assert.deepEqual(osd.bodyOrder, ['graph', 'performance', 'link', 'turbo', 'framegen', 'pivot', 'modules'])
   assert.equal(osd.showFramegen, true)
   assert.equal(osd.compactShowFramegen, false)
   assert.equal(osd.showFramegenFps, true)
@@ -256,12 +256,12 @@ test('the OSD Frame Gen rows default sensibly and old saved orders gain the row 
   assert.equal(normalizeOsdSettings({ showFramegenFps: 'no' }).showFramegenFps, true)
 
   const legacy = normalizeOsdSettings({ bodyOrder: ['pivot', 'modules', 'graph', 'turbo'], showTurbo: false })
-  assert.deepEqual(legacy.bodyOrder, ['pivot', 'modules', 'graph', 'turbo', 'performance', 'framegen'])
+  assert.deepEqual(legacy.bodyOrder, ['pivot', 'modules', 'graph', 'turbo', 'performance', 'link', 'framegen'])
   assert.equal(legacy.showFramegen, true)
   assert.equal(normalizeOsdSettings({ showFramegen: 'no', compactShowFramegen: 1 }).showFramegen, true)
   assert.equal(normalizeOsdSettings({ showFramegen: false, compactShowFramegen: true }).compactShowFramegen, true)
   const preset = normalizeOsdSettings({ customPresets: [{ name: 'Old', settings: { bodyOrder: ['modules', 'graph'] } }] }).customPresets[0]
-  assert.deepEqual(preset.settings.bodyOrder, ['modules', 'graph', 'performance', 'turbo', 'framegen', 'pivot'])
+  assert.deepEqual(preset.settings.bodyOrder, ['modules', 'graph', 'performance', 'link', 'turbo', 'framegen', 'pivot'])
   assert.equal(preset.settings.showFramegen, true)
 
   const config = defaultConfig()

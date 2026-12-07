@@ -1428,7 +1428,7 @@ void TestFrameGenModuleOptional() {
     Expect(resolved.core.osd.show_framegen && !resolved.core.osd.compact_show_framegen,
            "OSD Frame Gen rows should default to full-panel only");
     Expect(resolved.core.osd.show_framegen_fps, "The OSD should show Frame Generation beside FPS by default");
-    Expect(resolved.core.osd.body_order.size() == 6 && resolved.core.osd.body_order[3] == "framegen",
+    Expect(resolved.core.osd.body_order.size() == 7 && resolved.core.osd.body_order[4] == "framegen",
            "Default OSD body order should include the Frame Gen row after Turbo");
 }
 
@@ -1669,8 +1669,8 @@ void TestOsdPerformanceRow() {
     const auto& osd=defaults.document.core.osd;
     Expect(defaults.ok && osd.show_performance && !osd.compact_show_performance,
            "The performance row should default on in the expanded layout and off in the compact one");
-    Expect(osd.body_order==std::vector<std::string>{"graph","performance","turbo","framegen","pivot","modules"},
-           "The default OSD body order should put the performance row after the graph");
+    Expect(osd.body_order==std::vector<std::string>{"graph","performance","link","turbo","framegen","pivot","modules"},
+           "The default OSD body order should put the performance row after the graph, the link row after it");
     const auto configured=parse(R"({"showPerformance":false,"compactShowPerformance":true,"bodyOrder":["performance","graph","turbo","framegen","pivot","modules"]})");
     Expect(configured.ok && !configured.document.core.osd.show_performance &&
            configured.document.core.osd.compact_show_performance &&
@@ -1678,7 +1678,8 @@ void TestOsdPerformanceRow() {
            "The performance row's settings were not parsed: "+configured.error);
     Expect(configured.warnings.empty(),"The performance row's keys were reported unknown");
     const auto saved=parse(R"({"bodyOrder":["pivot","modules","graph","turbo","framegen"]})");
-    Expect(saved.ok && saved.document.core.osd.body_order.size()==6 && saved.document.core.osd.body_order.back()=="performance",
+    Expect(saved.ok && saved.document.core.osd.body_order.size()==7 && saved.document.core.osd.body_order[5]=="performance" &&
+               saved.document.core.osd.body_order.back()=="link",
            "A saved order without the performance row should get it at the end");
     Expect(!parse(R"({"showPerformance":"yes"})").ok && !parse(R"({"compactShowPerformance":1})").ok,
            "A non-boolean performance row setting was accepted");
@@ -1690,15 +1691,23 @@ void TestOsdPerformanceRow() {
     const auto split=parse(R"({"bodyOrder":["pivot","graph","turbo","framegen","modules"],"rowOrder":["pivot","performance","graph","turbo","framegen","modules"],)"
                            R"("customPresets":[{"name":"Cockpit","settings":{"bodyOrder":["modules","graph"],"rowOrder":["performance","modules","graph"]}}]})");
     Expect(split.ok && split.warnings.empty() &&
-               split.document.core.osd.body_order==std::vector<std::string>{"pivot","performance","graph","turbo","framegen","modules"},
+               split.document.core.osd.body_order==std::vector<std::string>{"pivot","performance","graph","turbo","framegen","modules","link"},
            "rowOrder should give the full row order: "+split.error);
     // A row a newer app adds is skipped with a warning, not a failed config.
     const auto newer=parse(R"({"rowOrder":["graph","thermals","performance","turbo","framegen","pivot","modules"]})");
-    Expect(newer.ok && newer.document.core.osd.body_order==std::vector<std::string>{"graph","performance","turbo","framegen","pivot","modules"} &&
+    Expect(newer.ok && newer.document.core.osd.body_order==std::vector<std::string>{"graph","performance","turbo","framegen","pivot","modules","link"} &&
                newer.warnings==std::vector<std::string>{"Unknown value ignored: core.osd.rowOrder \"thermals\""},
            "An unknown OSD row should be skipped with a warning: "+newer.error);
     Expect(!parse(R"({"rowOrder":["graph","graph"]})").ok && !parse(R"({"rowOrder":["graph",3]})").ok,
            "A repeated or non-string rowOrder entry was accepted");
+    // The LINK row: off by default in both layouts, ordered like the others.
+    Expect(!osd.show_link && !osd.compact_show_link, "The link row should default off");
+    const auto link=parse(R"({"showLink":true,"compactShowLink":true,"rowOrder":["link","graph","performance","turbo","framegen","pivot","modules"]})");
+    Expect(link.ok && link.warnings.empty() && link.document.core.osd.show_link && link.document.core.osd.compact_show_link &&
+               link.document.core.osd.body_order.front()=="link",
+           "The link row's settings were not parsed: "+link.error);
+    Expect(!parse(R"({"showLink":"yes"})").ok && !parse(R"({"compactShowLink":1})").ok,
+           "A non-boolean link row setting was accepted");
 }
 
 void TestFrameGenOsdRows() {
@@ -1714,7 +1723,7 @@ void TestFrameGenOsdRows() {
     const auto preset = depthxr::ParseConfig(FrameGenConfigJson(R"json({ "enabled": false })json",
         R"json({ "customPresets": [ { "name": "Quiet", "settings": { "showFramegenFps": false } } ] })json"));
     Expect(preset.ok, "OSD presets should accept showFramegenFps: " + preset.error);
-    Expect(osd.body_order.size() == 6 && osd.body_order.back() == "framegen" && osd.body_order[4] == "performance",
+    Expect(osd.body_order.size() == 7 && osd.body_order.back() == "framegen" && osd.body_order[4] == "performance",
            "Saved OSD orders without the Frame Gen row should append it");
     const auto ordered = depthxr::ParseConfig(FrameGenConfigJson(R"json({ "enabled": false })json",
         R"json({ "bodyOrder": ["framegen", "graph", "turbo", "pivot", "modules"] })json"));

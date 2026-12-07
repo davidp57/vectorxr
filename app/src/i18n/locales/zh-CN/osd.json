@@ -86,6 +86,10 @@
       "label": "性能余量",
       "hint": "相对于帧预算的 CPU 和 GPU 余量、显存（含 Frame Generation 的份额），以及在情况明确时显示“CPU 瓶颈”或“GPU 瓶颈”。每秒采样两次，仅在某个布局显示此行时采样。"
     },
+    "link": {
+      "label": "Steam Link 质量",
+      "hint": "到头显的 ping、PC 发送的速率和丢失的 ping，来自 Steam 日志和网卡。仅限 Steam Link；仅在布局显示时每秒测量四次。"
+    },
     "turbo": {
       "label": "Turbo 状态",
       "hint": "区分已禁用、已启用但关闭、活动策略、安全状态，以及因 Frame Generation 而暂停。"
@@ -105,6 +109,7 @@
   },
   "compactRows": {
     "performanceHint": "在一行中显示 CPU 和 GPU 余量以及显存；受限的一方会标明。",
+    "linkHint": "一行显示 ping、速率和丢失的 ping。",
     "turboHint": "当前策略、关闭、等待、安全状态，或因 Frame Generation 而暂停。",
     "framegenHint": "帧率以及游戏到头显的帧率，或待机、已暂停、关闭。",
     "pivotHint": "以简短标签显示运动状态；配置了快照视图时另加一行快照视图信息。"
@@ -208,6 +213,7 @@
     "labels": {
       "performance": "性能",
       "performanceCompact": "性能",
+      "link": "链路",
       "turbo": "TURBO",
       "framegen": "FRAME GEN",
       "pivot": "PIVOT",
@@ -230,6 +236,10 @@
     "gpuDetail": "占用 {busy}%，游戏 {game}%",
     "vramDetail": "/ {budget} GB",
     "vramDetailWithFramegen": "/ {budget} GB，FG {framegen} MB",
+    "linkPingDetail": "平均 {avg} · 最大 {max}",
+    "linkRateDetail": "目标 {target} · 估计 {estimate}",
+    "linkLoss": "丢失 {percent}",
+    "linkLossDetail": "抖动 {jitter} · {spikes} 次尖峰",
     "diagnostics": {
       "debugLog": "调试日志",
       "flowView": "光流视图",

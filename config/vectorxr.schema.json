@@ -324,6 +324,11 @@
           "default": true,
           "description": "Expanded layout: the PERFORMANCE row. CPU and GPU headroom against the frame budget (the headset's refresh period, or the game's base target while Frame Generation generates), video memory with Frame Generation's share, and CPU-BOUND or GPU-BOUND when it is clear. The layer samples GPU counters and video memory only while a layout shows it."
         },
+        "showLink": {
+          "type": "boolean",
+          "default": false,
+          "description": "Expanded layout: the LINK row. How well a Steam Link stream reaches the headset: the ping to it, what the PC sends it and the pings lost, with SteamVR's bitrate target and estimate, jitter and latency spikes, from Steam's logs and the network adapter. Shows -- without a Steam Link. The layer samples only while a layout shows it."
+        },
         "showModules": {
           "type": "boolean",
           "default": true
@@ -433,6 +438,11 @@
           "default": false,
           "description": "Show CPU and GPU headroom and video memory in the compact status rows. Defaults to false."
         },
+        "compactShowLink": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show Steam Link's ping, rate and lost pings in the compact status rows. Defaults to false."
+        },
         "compactShowPivot": {
           "type": "boolean",
           "description": "Show Pivot in the compact status row. Defaults to false."
@@ -473,6 +483,7 @@
             "enum": [
               "graph",
               "performance",
+              "link",
               "turbo",
               "framegen",
               "pivot",
@@ -497,6 +508,7 @@
           "default": [
             "graph",
             "performance",
+            "link",
             "turbo",
             "framegen",
             "pivot",
@@ -561,6 +573,11 @@
                     "type": "boolean",
                     "default": true,
                     "description": "Expanded layout: the PERFORMANCE row. CPU and GPU headroom against the frame budget (the headset's refresh period, or the game's base target while Frame Generation generates), video memory with Frame Generation's share, and CPU-BOUND or GPU-BOUND when it is clear. The layer samples GPU counters and video memory only while a layout shows it."
+                  },
+                  "showLink": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Expanded layout: the LINK row. How well a Steam Link stream reaches the headset: the ping to it, what the PC sends it and the pings lost, with SteamVR's bitrate target and estimate, jitter and latency spikes, from Steam's logs and the network adapter. Shows -- without a Steam Link. The layer samples only while a layout shows it."
                   },
                   "showModules": {
                     "type": "boolean",
@@ -657,6 +674,11 @@
                     "default": false,
                     "description": "Show CPU and GPU headroom and video memory in the compact status rows. Defaults to false."
                   },
+                  "compactShowLink": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Show Steam Link's ping, rate and lost pings in the compact status rows. Defaults to false."
+                  },
                   "compactShowPivot": {
                     "type": "boolean",
                     "description": "Show Pivot in the compact status row. Defaults to false."
@@ -685,6 +707,7 @@
                       "enum": [
                         "graph",
                         "performance",
+                        "link",
                         "turbo",
                         "framegen",
                         "pivot",
@@ -708,6 +731,7 @@
                     "default": [
                       "graph",
                       "performance",
+                      "link",
                       "turbo",
                       "framegen",
                       "pivot",

@@ -429,6 +429,44 @@ int main(int argc, char** argv) {
                   "The compact verdict was not in the attention colour");
             if(const char* path=std::getenv("OSD_PERFORMANCE_COMPACT_BOUND_BMP")) WriteBitmap(path,compact_bound_row);
         }
+        {
+            // The LINK row: off by default; expanded, a row of its height with
+            // every cell's text fitting in every language; compact, a line of
+            // 48 under Performance in a panel wide enough for the widest line.
+            Check(!OsdSettings{}.show_link && !OsdSettings{}.compact_show_link,"The link row is on by default");
+            LinkReading reading;
+            reading.active=true; reading.kind=LinkKind::kEthernet; reading.headset=0xC0A8018Du;
+            reading.send_mbps=1888; reading.estimate_mbps=1999; reading.target_mbps=1999; reading.spikes=999; // shown "99+"
+            reading.ping.sent=240; reading.ping.lost=239; reading.ping.last_ms=499; reading.ping.mean_ms=499;
+            reading.ping.worst_ms=499; reading.ping.jitter_ms=99.9;
+            LinkReading unknown_headset; unknown_headset.active=true;
+            for(int l=0;l<static_cast<int>(OsdLanguage::Count);++l) {
+                const auto language=static_cast<OsdLanguage>(l);
+                for(const auto& text:{DescribeLink(reading,language),DescribeLink(LinkReading{},language),DescribeLink(unknown_headset,language)}) {
+                    for(const auto* headline:{&text.ping,&text.rate,&text.loss})
+                        Check(OsdTextWidth(24,*headline,true,language)<=220,("A link headline does not fit its cell: "+*headline).c_str());
+                    for(const auto* detail:{&text.ping_detail,&text.rate_detail,&text.loss_detail})
+                        Check(OsdTextWidth(20,*detail,false,language)<=220,("A link detail does not fit its cell: "+*detail).c_str());
+                    const int line=text.linked?OsdTextWidth(24,text.ping,true,language)+OsdTextWidth(24,text.rate,true,language)+
+                        OsdTextWidth(24,text.loss,true,language)+2*OsdTextWidth(24,"  /  ",true,language):OsdTextWidth(24,text.ping_detail,true,language);
+                    Check(150+line<=kOsdCompactLinkWidth-28,("The compact link line does not fit the panel: "+text.compact).c_str());
+                }
+                Check(OsdTextWidth(20,OsdString(language,OsdText::Link),false,language)<=88,(std::string("The compact link label does not fit: ")+OsdString(language,OsdText::Link)+" "+std::to_string(OsdTextWidth(20,OsdString(language,OsdText::Link),false,language))).c_str());
+            }
+            auto link_settings=settings; link_settings.show_link=true;
+            OsdSnapshot link_snapshot; link_snapshot.link=DescribeLink(reading);
+            const auto without=RasterizeOsd(settings,false,link_snapshot,stats,false), with=RasterizeOsd(link_settings,false,link_snapshot,stats,false);
+            Check(with.Valid() && with.height==without.height+kOsdLinkRowHeight,"The expanded link row did not take its height");
+            if(const char* path=std::getenv("OSD_LINK_BMP")) WriteBitmap(path,with);
+            auto compact_link=settings; compact_link.compact_show_link=compact_link.compact_show_performance=true;
+            compact_link.compact_show_brand=compact_link.compact_show_app=compact_link.compact_show_runtime=false;
+            const auto layout=CompactOsdLayout(compact_link);
+            Check(layout.link_y==layout.performance_y+48 && layout.status_y==layout.performance_y &&
+                  layout.width==std::max(kOsdCompactLinkWidth,kOsdCompactPerformanceWidth),"The compact link row did not take its place");
+            const auto compact_row=RasterizeOsd(compact_link,true,link_snapshot,stats,false);
+            Check(compact_row.Valid() && compact_row.content_width==layout.width,"The compact link raster has the wrong width");
+            if(const char* path=std::getenv("OSD_LINK_COMPACT_BMP")) WriteBitmap(path,compact_row);
+        }
         settings.accent="custom"; settings.custom_color="#123456";
         settings.body_order={"pivot","modules","turbo","graph"};
         const auto reordered=RasterizeOsd(settings,false,Snapshot(),stats,false);

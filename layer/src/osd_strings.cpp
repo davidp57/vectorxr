@@ -107,6 +107,17 @@ constexpr Entry kEntries[] = {
     {OsdText::VramUnknown, {"unknown", "未知", "неизвестно", "desconocido", "desconhecido", "unbekannt", "不明", "inconnu", "nieznane", "알 수 없음", "未知"}},
     {OsdText::FrameGenUsesDepth, {"uses depth", "使用深度", "с глубиной", "usa profundidad", "usa profundidade", "nutzt Tiefe", "深度を使用", "utilise la profondeur", "używa głębi", "깊이 사용", "使用深度"}},
     {OsdText::FrameGenUsesMotionVectors, {"uses motion vectors", "使用运动矢量", "с векторами движения", "usa vectores de movimiento", "usa vetores de movimento", "nutzt Bewegungsvektoren", "モーションベクターを使用", "utilise les vecteurs de mouvement", "używa wektorów ruchu", "모션 벡터 사용", "使用運動向量"}},
+    {OsdText::Link, {"LINK", "链路", "СВЯЗЬ", "ENLACE", "LINK", "LINK", "リンク", "LIAISON", "ŁĄCZE", "링크", "連線"}},
+    {OsdText::LinkNone, {"no Steam Link", "无 Steam Link", "нет Steam Link", "sin Steam Link", "sem Steam Link", "kein Steam Link", "Steam Link なし", "pas de Steam Link", "brak Steam Link", "Steam Link 없음", "無 Steam Link"}},
+    {OsdText::LinkNoHeadset, {"headset not found", "未找到头显", "гарнитура не найдена", "visor no encontrado", "headset não encontrado", "Headset nicht gefunden", "ヘッドセット未検出", "casque introuvable", "nie znaleziono gogli", "헤드셋을 찾을 수 없음", "找不到頭戴裝置"}},
+    {OsdText::LinkNoReply, {"no reply", "无响应", "нет ответа", "sin respuesta", "sem resposta", "keine Antwort", "応答なし", "pas de réponse", "brak odpowiedzi", "응답 없음", "無回應"}},
+    {OsdText::LinkAvg, {"avg {0}", "平均 {0}", "сред. {0}", "media {0}", "média {0}", "Ø {0}", "平均 {0}", "moy. {0}", "śr. {0}", "평균 {0}", "平均 {0}"}},
+    {OsdText::LinkMax, {"max {0}", "最大 {0}", "макс. {0}", "máx. {0}", "máx. {0}", "max. {0}", "最大 {0}", "max {0}", "maks. {0}", "최대 {0}", "最大 {0}"}},
+    {OsdText::LinkEstimate, {"est. {0}", "估计 {0}", "оц. {0}", "est. {0}", "est. {0}", "gesch. {0}", "推定 {0}", "estim. {0}", "szac. {0}", "추정 {0}", "估計 {0}"}},
+    {OsdText::LinkTarget, {"target {0}", "目标 {0}", "цель {0}", "objetivo {0}", "alvo {0}", "Ziel {0}", "目標 {0}", "cible {0}", "cel {0}", "목표 {0}", "目標 {0}"}},
+    {OsdText::LinkLost, {"{0} lost", "丢失 {0}", "потеряно {0}", "{0} perdidos", "{0} perdidos", "{0} verloren", "損失 {0}", "{0} perdus", "utracono {0}", "손실 {0}", "遺失 {0}"}},
+    {OsdText::LinkJitter, {"jitter {0}", "抖动 {0}", "джиттер {0}", "jitter {0}", "jitter {0}", "Jitter {0}", "ジッター {0}", "jitter {0}", "jitter {0}", "지터 {0}", "抖動 {0}"}},
+    {OsdText::LinkSpikes, {"{0} spikes", "{0} 次尖峰", "пики: {0}", "{0} picos", "{0} picos", "{0} Spitzen", "スパイク {0}", "{0} pics", "skoki: {0}", "급증 {0}", "{0} 次尖峰"}},
 };
 
 constexpr bool EntriesInOrder() {

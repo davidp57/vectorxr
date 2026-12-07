@@ -1290,6 +1290,14 @@ video memory use against the budget Windows gives it, with Frame Generation's ow
 **CPU-BOUND** or **GPU-BOUND** shows only when it is clear. The row is sampled twice a second,
 only while the panel is shown in a layout that has the row.
 
+**Steam Link quality** (off by default in both layouts) shows how well a Steam Link stream reaches the headset.
+The **ping** is an ICMP echo to the headset four times a second, with its average and worst over the last minute.
+The **rate** is what the network adapter carrying the stream sends, beside SteamVR's bitrate target and link estimate.
+**Lost** is the share of pings without a reply over the last minute, with the jitter between replies and SteamVR's latency spikes.
+The headset's address comes from Steam's `remote_connections.txt` log, the adapter from SteamVR's `driver_vrlink.txt`, both in Steam's `logs` folder.
+Without a Steam Link session, the row shows `--`.
+The idea and the log lines come from [LinkHUD](https://github.com/SteamFlowYT/LinkHUD).
+
 Panel refresh is independent of frame sampling. The default **5 Hz** redraw rate keeps
 the information readable without updating the text every frame; 1–20 Hz is available.
 Drawing runs on a background worker. The panel occupies its own composition layer in every

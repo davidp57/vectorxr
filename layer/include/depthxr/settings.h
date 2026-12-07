@@ -122,6 +122,9 @@ struct OsdSettings {
     // video memory (performance_monitor.h). Its sampler runs only while a
     // layout shows it.
     bool show_performance{true};
+    // The LINK row: how well a Steam Link stream reaches the headset
+    // (link_monitor.h). Its sampler runs only while a layout shows it.
+    bool show_link{false};
     bool compact_show_runtime{true};
     bool compact_show_brand{true};
     bool compact_show_app{true};
@@ -131,10 +134,11 @@ struct OsdSettings {
     bool compact_show_pivot{false};
     bool compact_show_framegen{false};
     bool compact_show_performance{false};
+    bool compact_show_link{false};
     std::string clock_format{"24"};
     // Saved orders without a row get it appended at the end, so a new row
     // never reorders an existing layout.
-    std::vector<std::string> body_order{"graph", "performance", "turbo", "framegen", "pivot", "modules"};
+    std::vector<std::string> body_order{"graph", "performance", "link", "turbo", "framegen", "pivot", "modules"};
     std::string accent{"teal"};
     std::string custom_color{"#51ddbd"};
     // The language the OSD draws in: a code ("de", "zh-CN"), or "app" for the

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { defaultConfig, defaultOsdSettings, normalizeConfig, normalizeOsdSettings, osdLayout, savedBindingConflictWarnings, savedOsdRowOrder } from '../src/lib/model.ts'
 import { validateConfig } from '../src/lib/validation.ts'
-import { compactPerformanceWidth, osdCompactLayout } from '../src/lib/osdCompactLayout.ts'
+import { compactLinkWidth, compactPerformanceWidth, osdCompactLayout } from '../src/lib/osdCompactLayout.ts'
 import { osdDiagnostics, osdDiagnosticsTagWidth } from '../src/lib/osdDiagnostics.ts'
 
 test('old configs keep OSD off and acquire independent default bindings', () => {
@@ -112,14 +112,14 @@ test('compact layout packs selected rows and preserves a small FPS-only footprin
 
 test('custom layouts retain small sizes, row order and colors without capturing controls or recursive presets', () => {
   const osd = defaultOsdSettings()
-  Object.assign(osd, { enabled: true, scale: 25, accent: 'custom', customColor: '#aB12Ef', clockFormat: '12', bodyOrder: ['pivot', 'modules', 'framegen', 'graph', 'turbo', 'performance'], showBrand: false, showApp: false, showRuntime: false, showClock: false })
+  Object.assign(osd, { enabled: true, scale: 25, accent: 'custom', customColor: '#aB12Ef', clockFormat: '12', bodyOrder: ['pivot', 'modules', 'framegen', 'graph', 'turbo', 'performance', 'link'], showBrand: false, showApp: false, showRuntime: false, showClock: false })
   const layout = osdLayout(osd)
   osd.customPresets.push({ name: 'Small cockpit', settings: layout })
   osd.bodyOrder.reverse()
-  assert.deepEqual(layout.bodyOrder, ['pivot', 'modules', 'framegen', 'graph', 'turbo', 'performance'])
+  assert.deepEqual(layout.bodyOrder, ['pivot', 'modules', 'framegen', 'graph', 'turbo', 'performance', 'link'])
   for (const key of ['enabled', 'visibleOnStart', 'toggleBindings', 'cycleBindings', 'customPresets']) assert.ok(!(key in layout))
   assert.deepEqual(normalizeOsdSettings(JSON.parse(JSON.stringify(osd))), osd)
-  assert.deepEqual(normalizeOsdSettings({ bodyOrder: ['pivot', 'pivot', 'unknown', 'turbo'] }).bodyOrder, ['pivot', 'turbo', 'graph', 'performance', 'framegen', 'modules'])
+  assert.deepEqual(normalizeOsdSettings({ bodyOrder: ['pivot', 'pivot', 'unknown', 'turbo'] }).bodyOrder, ['pivot', 'turbo', 'graph', 'performance', 'link', 'framegen', 'modules'])
   assert.equal(normalizeOsdSettings({ accent: 'toString' }).accent, 'teal')
   const config = defaultConfig(); config.core.osd = osd
   assert.deepEqual(validateConfig(config), [])
@@ -157,6 +157,33 @@ test('the performance row shows in the expanded layout by default and widens a c
   assert.deepEqual(validateConfig(config), [])
   config.core.osd.bodyOrder = ['graph', 'turbo', 'framegen', 'pivot', 'modules']
   assert.ok(validateConfig(config).includes('OSD body order must contain each row once'))
+})
+
+test('the link row is off by default, follows the performance row, and widens a compact panel to fit its line', () => {
+  const osd = defaultOsdSettings()
+  assert.equal(osd.showLink, false)
+  assert.equal(osd.compactShowLink, false)
+  assert.equal(osd.bodyOrder[2], 'link')
+  assert.equal(normalizeOsdSettings({ showLink: true }).showLink, true)
+  assert.equal(normalizeOsdSettings({ compactShowLink: 'yes' }).compactShowLink, false)
+  // Compact: under Performance, 700 wide (kOsdCompactLinkWidth).
+  const minimal = { ...osd, compactShowBrand: false, compactShowApp: false, compactShowRuntime: false, compactShowClock: false, compactMetrics: 'none' }
+  const only = osdCompactLayout({ ...minimal, compactShowLink: true })
+  assert.equal(only.empty, false)
+  assert.equal(only.statusY, only.linkY)
+  assert.equal(only.width, compactLinkWidth)
+  assert.equal(compactLinkWidth, 700)
+  const stacked = osdCompactLayout({ ...minimal, compactShowPerformance: true, compactShowLink: true, compactShowTurbo: true })
+  assert.equal(stacked.linkY, stacked.performanceY + 48)
+  assert.equal(stacked.turboY, stacked.linkY + 48)
+  assert.equal(stacked.width, compactPerformanceWidth)
+  // Saved files keep it out of bodyOrder, which 0.19.0-0.19.2 layers read.
+  const saved = savedOsdRowOrder(osd)
+  assert.ok(!saved.bodyOrder.includes('link'))
+  assert.equal(saved.rowOrder[2], 'link')
+  const config = defaultConfig()
+  config.core.osd.showLink = true
+  assert.deepEqual(validateConfig(config), [])
 })
 
 test('public schema describes every OSD field and keeps it optional for old configs', () => {
@@ -210,7 +237,7 @@ test('debug logging and Frame Generation diagnostic views name themselves after 
 })
 
 test('saved OSD row orders stay readable by 0.19.0-0.19.2 layers, and rowOrder wins on load', () => {
-  const full = ['pivot', 'performance', 'graph', 'turbo', 'framegen', 'modules']
+  const full = ['pivot', 'performance', 'graph', 'turbo', 'framegen', 'modules', 'link']
   const saved = savedOsdRowOrder({ ...defaultOsdSettings(), bodyOrder: full })
   assert.deepEqual(saved.bodyOrder, ['pivot', 'graph', 'turbo', 'framegen', 'modules'])
   assert.deepEqual(saved.rowOrder, full)

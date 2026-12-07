@@ -3,7 +3,7 @@ import type { CoreConfig, DepthXRProfileConfig, DepthXRSettings, FrameGenProfile
 
 // Runtime value imports from './model' are avoided so node:test can load this
 // module directly; keep these lists in sync with model.ts.
-const osdBodyRowNames = ['graph', 'performance', 'turbo', 'framegen', 'pivot', 'modules']
+const osdBodyRowNames = ['graph', 'performance', 'link', 'turbo', 'framegen', 'pivot', 'modules']
 const screenshotEyeNames = ['both', 'left', 'right']
 // A drive path (D:\Shots) or a network share (\\server\share\Shots).
 const absoluteWindowsFolderPattern = /^(?:[A-Za-z]:[\\/]|\\\\[^\\/<>:"|?*]+\\[^\\/<>:"|?*]+)[^<>:"|?*]*$/

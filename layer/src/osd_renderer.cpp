@@ -203,22 +203,24 @@ OsdCompactLayout CompactOsdLayout(const OsdSettings& settings, const OsdCompactL
     layout.framegen_badge=layout.fps && options.framegen_session && settings.show_framegen_fps;
     const int fps_width=layout.framegen_badge?kCompactFpsBadgeWidth:kCompactFpsWidth;
     layout.frame_time_x=layout.fps?28+fps_width+24:28;
-    const bool status=settings.compact_show_performance || settings.compact_show_turbo || settings.compact_show_framegen ||
-        settings.compact_show_pivot;
+    const bool status=settings.compact_show_performance || settings.compact_show_link || settings.compact_show_turbo ||
+        settings.compact_show_framegen || settings.compact_show_pivot;
     layout.empty=!count && !layout.fps && !layout.frame_time && !status;
     layout.width=std::max({240,count?x+12:0,
         (layout.fps || layout.frame_time)?56+(layout.fps?fps_width:0)+(layout.frame_time?300:0)+(layout.fps&&layout.frame_time?24:0):0,
-        status?520:0,settings.compact_show_performance?kOsdCompactPerformanceWidth:0});
+        status?520:0,settings.compact_show_performance?kOsdCompactPerformanceWidth:0,
+        settings.compact_show_link?kOsdCompactLinkWidth:0});
     if(count) { layout.header_y=y; y+=44; }
     if(layout.fps || layout.frame_time) { layout.metrics_y=y; y+=68; }
-    // Status rows stack Performance (it reads with the metrics above), Turbo,
-    // Frame Gen, then Pivot. "FRAME GEN" is the widest label, so values move
+    // Status rows stack Performance (it reads with the metrics above), Link,
+    // Turbo, Frame Gen, then Pivot. "FRAME GEN" is the widest label, so values move
     // right while that row is shown.
     if(settings.compact_show_performance) { layout.performance_y=y; y+=48; }
+    if(settings.compact_show_link) { layout.link_y=y; y+=48; }
     if(settings.compact_show_turbo) { layout.turbo_y=y; y+=48; }
     if(settings.compact_show_framegen) { layout.framegen_y=y; y+=48; }
     if(settings.compact_show_pivot) { layout.pivot_y=y; y+=options.pivot_snap_line?80:48; }
-    for(const int row:{layout.pivot_y,layout.framegen_y,layout.turbo_y,layout.performance_y}) if(row>=0) layout.status_y=row;
+    for(const int row:{layout.pivot_y,layout.framegen_y,layout.turbo_y,layout.link_y,layout.performance_y}) if(row>=0) layout.status_y=row;
     layout.status_value_x=settings.compact_show_framegen?150:128;
     layout.height=layout.empty?80:y+6;
     return layout;
@@ -320,7 +322,7 @@ OsdBitmap RasterizeOsd(const OsdSettings& settings, bool compact, const OsdSnaps
     const int header_shift=(settings.show_brand || settings.show_app || settings.show_runtime || settings.show_clock || tag_width)?0:40;
     const int pivot_row_height=pivot_snap_line?84:52;
     const int height=compact?layout.height:210-header_shift+(settings.show_graph?156:0)+
-        (settings.show_performance?kOsdPerformanceRowHeight:0)+(settings.show_turbo?52:0)+(settings.show_framegen&&snapshot.framegen_session?(snapshot.framegen_detail.empty()?52:80):0)+
+        (settings.show_performance?kOsdPerformanceRowHeight:0)+(settings.show_link?kOsdLinkRowHeight:0)+(settings.show_turbo?52:0)+(settings.show_framegen&&snapshot.framegen_session?(snapshot.framegen_detail.empty()?52:80):0)+
         (settings.show_pivot?pivot_row_height:0)+(settings.show_modules?52:0)+
         (!snapshot.restart.empty()?48:0);
     OsdBitmap output; output.height=height; output.content_width=panel_width; output.empty=compact&&layout.empty;
@@ -383,6 +385,22 @@ OsdBitmap RasterizeOsd(const OsdSettings& settings, bool compact, const OsdSnaps
                 part(p.compact_cpu,p.cpu_bound?kAttention:white); part("  /  ",muted);
                 part(p.compact_gpu,p.gpu_bound?kAttention:white); part("  /  ",muted);
                 part(p.compact_vram,p.vram_over?kAttention:white);
+            }
+            if(settings.compact_show_link) {
+                // Ping, rate and loss in one line, or why there is no link.
+                const auto& l=snapshot.link;
+                canvas.Text(30,layout.link_y+2,value_x-38,20,text(OsdText::Link),muted);
+                int x=value_x; const int right=panel_width-28;
+                const auto part=[&](const std::string& text,COLORREF color) {
+                    if(right-x<=0 || text.empty()) return;
+                    canvas.Text(x,layout.link_y,right-x,24,text,color,true); x+=canvas.Width(24,text,true);
+                };
+                if(!l.linked) part(l.ping_detail,muted);
+                else {
+                    part(l.ping,l.ping_high?kAttention:white); part("  /  ",muted);
+                    part(l.rate,white); part("  /  ",muted);
+                    part(l.loss,l.loss_high?kAttention:white);
+                }
             }
             if(settings.compact_show_turbo) {
                 canvas.Text(30,layout.turbo_y+2,90,20,text(OsdText::Turbo),muted);
@@ -453,6 +471,22 @@ OsdBitmap RasterizeOsd(const OsdSettings& settings, bool compact, const OsdSnaps
                     canvas.Text(x,y+30,220,20,*detail,muted);
                 }
                 y+=kOsdPerformanceRowHeight;
+            } else if (row=="link" && settings.show_link) {
+                // Under the label, the link's kind; beside it three cells of a
+                // headline (ping, rate, loss) over its detail.
+                const auto& l=snapshot.link;
+                canvas.Text(30,y,210,20,text(OsdText::Link),muted);
+                canvas.Text(30,y+30,210,20,l.kind,muted);
+                const std::array<std::tuple<const std::string*,const std::string*,bool,bool>,3> cells{{
+                    {&l.ping,&l.ping_detail,l.ping_high,false},{&l.rate,&l.rate_detail,false,false},
+                    {&l.loss,&l.loss_detail,l.loss_high,l.spikes_high}}};
+                for(std::size_t i=0;i<cells.size();++i) {
+                    const auto& [headline,detail,attention,detail_attention]=cells[i];
+                    const int x=242+static_cast<int>(i)*230;
+                    canvas.Text(x,y,220,24,*headline,attention?kAttention:white,true);
+                    canvas.Text(x,y+30,220,20,*detail,detail_attention?kAttention:muted);
+                }
+                y+=kOsdLinkRowHeight;
             } else if ((row=="turbo" && settings.show_turbo) || (row=="framegen" && settings.show_framegen && snapshot.framegen_session) ||
                        (row=="pivot" && settings.show_pivot) || (row=="modules" && settings.show_modules)) {
                 const auto label=text(row=="turbo"?OsdText::Turbo:row=="framegen"?OsdText::FrameGen:row=="pivot"?OsdText::Pivot:OsdText::Enhancements);
@@ -622,6 +656,7 @@ std::pair<OsdPresentation, OsdPresentation> OsdRenderer::Prepare(const OsdSettin
         settings.show_framegen!=settings_.show_framegen || settings.compact_show_framegen!=settings_.compact_show_framegen ||
         settings.show_framegen_fps!=settings_.show_framegen_fps ||
         settings.show_performance!=settings_.show_performance || settings.compact_show_performance!=settings_.compact_show_performance ||
+        settings.show_link!=settings_.show_link || settings.compact_show_link!=settings_.compact_show_link ||
         settings.show_runtime!=settings_.show_runtime || settings.show_brand!=settings_.show_brand || settings.show_app!=settings_.show_app || settings.show_clock!=settings_.show_clock || settings.clock_format!=settings_.clock_format ||
         settings.compact_metrics!=settings_.compact_metrics || settings.compact_show_brand!=settings_.compact_show_brand || settings.compact_show_app!=settings_.compact_show_app ||
         settings.compact_show_runtime!=settings_.compact_show_runtime || settings.compact_show_clock!=settings_.compact_show_clock ||
@@ -636,7 +671,7 @@ std::pair<OsdPresentation, OsdPresentation> OsdRenderer::Prepare(const OsdSettin
     if(changed || placed){
         Event(false,"configuration enabled="+std::to_string(settings.enabled)+" shown="+std::to_string(settings.enabled&&visible_)+" compact="+std::to_string(compact_)+
             " refreshHz="+std::to_string(settings.update_hz)+" scale="+std::to_string(settings.scale)+" opacity="+std::to_string(settings.opacity)+
-            " graph="+std::to_string(settings.show_graph)+" turbo="+std::to_string(settings.show_turbo)+" framegen="+std::to_string(settings.show_framegen)+" framegenFps="+std::to_string(settings.show_framegen_fps)+" performance="+std::to_string(settings.show_performance)+"/"+std::to_string(settings.compact_show_performance)+" pivot="+std::to_string(settings.show_pivot)+" modules="+std::to_string(settings.show_modules));
+            " graph="+std::to_string(settings.show_graph)+" turbo="+std::to_string(settings.show_turbo)+" framegen="+std::to_string(settings.show_framegen)+" framegenFps="+std::to_string(settings.show_framegen_fps)+" performance="+std::to_string(settings.show_performance)+"/"+std::to_string(settings.compact_show_performance)+" link="+std::to_string(settings.show_link)+"/"+std::to_string(settings.compact_show_link)+" pivot="+std::to_string(settings.show_pivot)+" modules="+std::to_string(settings.show_modules));
     }
     if(changed){
         // Refresh now, and drop a raster requested before the change: it

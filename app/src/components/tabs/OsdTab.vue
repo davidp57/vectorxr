@@ -59,9 +59,10 @@ function closeBinding() {
   void nextTick(() => scroller()?.scrollTo({ top: savedScrollTop }))
 }
 // Message keys, translated at render so a language change applies.
-const contents: Record<OsdBodyRow, { key: 'showGraph' | 'showPerformance' | 'showTurbo' | 'showFramegen' | 'showPivot' | 'showModules'; labelKey: MessageKey; hintKey: MessageKey }> = {
+const contents: Record<OsdBodyRow, { key: 'showGraph' | 'showPerformance' | 'showLink' | 'showTurbo' | 'showFramegen' | 'showPivot' | 'showModules'; labelKey: MessageKey; hintKey: MessageKey }> = {
   graph: { key: 'showGraph', labelKey: 'osd.rows.graph.label', hintKey: 'osd.rows.graph.hint' },
   performance: { key: 'showPerformance', labelKey: 'osd.rows.performance.label', hintKey: 'osd.rows.performance.hint' },
+  link: { key: 'showLink', labelKey: 'osd.rows.link.label', hintKey: 'osd.rows.link.hint' },
   turbo: { key: 'showTurbo', labelKey: 'osd.rows.turbo.label', hintKey: 'osd.rows.turbo.hint' },
   framegen: { key: 'showFramegen', labelKey: 'osd.rows.framegen.label', hintKey: 'osd.rows.framegen.hint' },
   pivot: { key: 'showPivot', labelKey: 'osd.rows.pivot.label', hintKey: 'osd.rows.pivot.hint' },
@@ -69,6 +70,7 @@ const contents: Record<OsdBodyRow, { key: 'showGraph' | 'showPerformance' | 'sho
 }
 const compactContents = [
   { key: 'compactShowPerformance', labelKey: 'osd.rows.performance.label', hintKey: 'osd.compactRows.performanceHint' },
+  { key: 'compactShowLink', labelKey: 'osd.rows.link.label', hintKey: 'osd.compactRows.linkHint' },
   { key: 'compactShowTurbo', labelKey: 'osd.rows.turbo.label', hintKey: 'osd.compactRows.turboHint' },
   { key: 'compactShowFramegen', labelKey: 'osd.rows.framegen.label', hintKey: 'osd.compactRows.framegenHint' },
   { key: 'compactShowPivot', labelKey: 'osd.rows.pivot.label', hintKey: 'osd.compactRows.pivotHint' },
@@ -88,7 +90,7 @@ const compactEmpty = computed(() => osdCompactLayout(osd.value).empty)
 function fpsOnly() {
   Object.assign(osd.value, { compactMetrics: 'fps', compactShowBrand: false, compactShowApp: false,
     compactShowRuntime: false, compactShowClock: false, compactShowTurbo: false, compactShowFramegen: false, compactShowPivot: false,
-    compactShowPerformance: false })
+    compactShowPerformance: false, compactShowLink: false })
   previewCompact.value = true
 }
 function moveRow(row: OsdBodyRow, direction: number) {

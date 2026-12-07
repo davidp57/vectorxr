@@ -21,6 +21,7 @@ add_library(
     src/settings_resolver.cpp
     src/session_graphics.cpp
     src/performance_monitor.cpp
+    src/link_monitor.cpp
     src/osd_strings.cpp
     src/swapchain_state.cpp
     src/thread_census.cpp
@@ -45,7 +46,7 @@ if(MSVC)
 endif()
 target_compile_features(depthxr_core PUBLIC cxx_std_20)
 if(WIN32)
-    target_sources(depthxr_core PRIVATE src/util/crt_failure_report.cpp src/performance_sampler.cpp)
+    target_sources(depthxr_core PRIVATE src/util/crt_failure_report.cpp src/performance_sampler.cpp src/link_sampler.cpp)
     target_link_libraries(depthxr_core PUBLIC dinput8 dxguid ole32 winmm cfgmgr32)
 endif()
 
@@ -1050,6 +1051,11 @@ if(DEPTHXR_BUILD_TESTS)
         target_link_libraries(depthxr_performance_tests PRIVATE depthxr_core dxgi)
         add_test(NAME depthxr_performance_tests COMMAND depthxr_performance_tests)
         set_tests_properties(depthxr_performance_tests PROPERTIES TIMEOUT 30)
+        # The LINK row's log parsing and statistics; "live" also follows this machine's Steam logs for a while.
+        add_executable(depthxr_link_tests tests/link_tests.cpp)
+        target_link_libraries(depthxr_link_tests PRIVATE depthxr_core)
+        add_test(NAME depthxr_link_tests COMMAND depthxr_link_tests)
+        set_tests_properties(depthxr_link_tests PROPERTIES TIMEOUT 30)
     endif()
     add_executable(depthxr_thread_census_tests tests/thread_census_tests.cpp)
     target_link_libraries(depthxr_thread_census_tests PRIVATE depthxr_core)
