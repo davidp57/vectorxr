@@ -38,7 +38,7 @@ The **Home** tab is a status dashboard:
   Expand Capture & Mirror for the **Screenshots** and **Stabilized Mirror** pages. Its dot turns green
   when a screenshot binding is assigned or a mirror profile is enabled.
 - **OpenXR Enhancements** has two groups. **Performance** holds Quadviews, Turbo, and Frame
-  Generation. **Look and Feel** holds Depth and Pivot. Select a group heading to
+  Generation. **Look and Feel** holds Depth, Pivot, and Head Smoothing. Select a group heading to
   collapse or expand it; the sidebar remembers your choice. A green dot marks an enhancement with an
   enabled profile.
 - The bar at the bottom is the **save bar**. Changes you make are staged until you click **Save
@@ -319,6 +319,41 @@ Yes. Pivot preserves eye direction relative to the headset so the high-resolutio
 stays aligned with your gaze as the camera turns. Enable foveated rendering in MSFS 2024
 and eye tracking in your headset software. MSFS handles its own foveated rendering;
 VectorXR's Quadviews provider is not required for this path.
+
+### Head Smoothing
+
+Head Smoothing steadies what a game draws attached to your head, such as the AH-64D's IHADSS in DCS, which otherwise shakes with your heartbeat and the small movements of your neck.
+The world is not slowed down: it stays locked to your real head.
+
+How it works: VectorXR filters the head pose it gets from the headset with a One-Euro filter, and the game renders from that smoothed head.
+VectorXR hands the frame to the headset with the same smoothed pose, so the headset re-aligns the picture to where your head really is, as it does for every frame.
+What is attached to the head is drawn from the steadied pose and stays still; the world is re-aligned and does not lag.
+The filter is strong only while your head is nearly still: the faster your head moves, the less it smooths, so head turns keep up.
+Quadviews, Pivot and Frame Generation all start from the same smoothed head.
+
+Set it up on the **Head Smoothing** page, under **Look and Feel**.
+It is off by default and is turned on per game: the **Default Profile** applies to every game without a custom profile, and a **custom profile** sets it for the games you assign to it.
+Changes apply in a running game as soon as you save.
+
+- **Turn Head Smoothing Off or On**: a binding that turns the smoothing off or back on while a game runs, to compare.
+  The smoothing is on when each game starts.
+  When it is on, the On-Screen Display shows **Head Smoothing** in its modules row.
+- **Advanced: filter settings**: the One-Euro filter's settings, for orientation and for position.
+  The defaults are the values validated in flight in DCS with the AH-64D, and most players never need to change them.
+  **Restore validated values** brings them back.
+  - **Rest cutoff** (0.05 to 10 Hz; 1 for orientation, 0.5 for position): the filter's cutoff while the head is still.
+    Lower is steadier, with more lag on slow movements.
+  - **Speed response (beta)** (0 to 20 per radian per second for orientation, default 2; 0 to 200 per metre per second for position, default 20): how much the cutoff rises with head speed.
+    Raise it if fast turns lag.
+  - **Speed estimate cutoff** (0.1 to 10 Hz, default 1): how quickly the measured speed follows the head.
+  - **Smooth position** (on by default): off, only orientation is smoothed.
+    The heartbeat moves the head by a fraction of a millimetre, so orientation is what matters.
+
+A large jump of the head pose (more than 30° or 25 cm in one frame, a recenter for instance), or a gap of more than a quarter of a second between frames, restarts the filter from the real pose instead of easing toward it.
+
+If you used the separate `dcs-hmd-smoothing` OpenXR layer, turn it off on the **OpenXR Layers** page: with both on, your head is smoothed twice.
+
+Head Smoothing is adapted from [dcs-hmd-smoothing](https://github.com/davidp57/dcs-hmd-smoothing).
 
 ### Quadviews
 
