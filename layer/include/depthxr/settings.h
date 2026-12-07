@@ -745,6 +745,43 @@ struct MirrorResolvedSettings : MirrorSettings {
     std::vector<InputBinding> bindings;
 };
 
+// Head Smoothing (head_smoothing.h): a One-Euro filter on the head pose, so
+// that head-attached symbology (DCS's AH-64D IHADSS) stops shaking with the
+// heartbeat. Off unless turned on for the game; changes apply live. The
+// defaults are the values validated in flight in DCS.
+struct HeadSmoothingSettings {
+    double rotation_min_cutoff_hz{1.0};
+    double rotation_beta{2.0};
+    double rotation_d_cutoff_hz{1.0};
+    bool smooth_position{true};
+    double position_min_cutoff_hz{0.5};
+    double position_beta{20.0};
+    double position_d_cutoff_hz{1.0};
+};
+
+struct HeadSmoothingProfile {
+    std::string name;
+    bool enabled{true};
+    ProfileMode mode{ProfileMode::Custom};
+    std::vector<std::string> application_ids;
+    HeadSmoothingSettings settings;
+};
+
+struct HeadSmoothingModuleConfig {
+    bool enabled{false};
+    // Any one turns the smoothing off or back on in the running game; none
+    // bound, none.
+    std::vector<InputBinding> toggle_bindings;
+    HeadSmoothingSettings defaults;
+    std::vector<HeadSmoothingProfile> profiles;
+};
+
+struct HeadSmoothingResolvedSettings : HeadSmoothingSettings {
+    bool enabled{false};
+    std::string profile_name;
+    std::vector<InputBinding> toggle_bindings;
+};
+
 struct ConfigDocument {
     int version{3};
     CoreSettings core;
@@ -755,6 +792,7 @@ struct ConfigDocument {
     TurboModuleConfig turbo;
     FrameGenModuleConfig framegen;
     MirrorModuleConfig mirror;
+    HeadSmoothingModuleConfig headsmoothing;
 };
 
 struct ResolvedRuntimeConfig {
@@ -766,6 +804,7 @@ struct ResolvedRuntimeConfig {
     TurboResolvedSettings turbo;
     FrameGenResolvedSettings framegen;
     MirrorResolvedSettings mirror;
+    HeadSmoothingResolvedSettings headsmoothing;
 };
 
 const char* ToString(LogLevel level);

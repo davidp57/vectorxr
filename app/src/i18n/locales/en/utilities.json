@@ -187,5 +187,87 @@
         "unavailable": "The PC's monitors are listed here in the VectorXR desktop app."
       }
     }
+  },
+  "headSmoothing": {
+    "heading": "Head Smoothing",
+    "intro": "Smooths the head pose so that what a game draws attached to your head, such as the AH-64D's IHADSS in DCS, stops shaking with your heartbeat and small neck movements. The world stays locked to your real head. Off unless you turn it on for a game.",
+    "liveNote": "Changes take effect in a running game as soon as you save.",
+    "notes": {
+      "title": "Good to know",
+      "summary": "What is smoothed, and what to turn off",
+      "what": {
+        "label": "What is smoothed.",
+        "body": "{label} The head pose VectorXR gets from the headset, and so everything the game places from your head. Fast head turns still keep up: the smoothing is strong only while your head is nearly still."
+      },
+      "world": {
+        "label": "The world does not lag.",
+        "body": "{label} The game renders from the smoothed head, and the headset re-aligns each frame to where your head really is, as it always does. Only what is attached to the head is steadied."
+      },
+      "together": {
+        "label": "With the other enhancements.",
+        "body": "{label} Quadviews, Pivot and Frame Generation all start from the same smoothed head, so the focus view stays in place."
+      },
+      "separateLayer": {
+        "label": "The dcs-hmd-smoothing layer.",
+        "body": "{label} If you used the separate dcs-hmd-smoothing OpenXR layer, turn it off on the OpenXR Layers page: with both on, the head is smoothed twice."
+      }
+    },
+    "binding": {
+      "label": "Turn Head Smoothing Off or On",
+      "description": "Turns the smoothing off or back on while a game runs, in games where it is turned on. It is on when each game starts.",
+      "none": "No binding assigned. The smoothing stays on wherever it is turned on."
+    },
+    "defaultProfile": {
+      "heading": "Default Profile",
+      "appliesTo": "Applies to games without an enabled custom profile",
+      "toggleOn": "Default Profile On",
+      "toggleOff": "Default Profile Off",
+      "offNote": "Off for games without a custom profile. Custom profiles below still turn it on for their games."
+    },
+    "customProfiles": {
+      "heading": "Custom Profiles",
+      "description": "Set Head Smoothing per game. The first enabled matching profile wins.",
+      "add": "Add Profile",
+      "empty": "No custom profiles yet. Add a profile to turn Head Smoothing on for a game, such as DCS.",
+      "duplicateApplication": "{application} is already targeted by Profile {profile}. The first active profile wins."
+    },
+    "summary": "At rest {value} Hz",
+    "fields": {
+      "summary": "The defaults are the values validated in flight in DCS with the AH-64D. Most players never need to change them.",
+      "advanced": {
+        "heading": "Advanced: filter settings",
+        "validated": "Validated values",
+        "custom": "Custom values",
+        "help": "A One-Euro filter: at rest it keeps only slow head motion, below the rest cutoff; the faster the head moves, the higher the cutoff goes, so turns do not lag. Lower the rest cutoff for a steadier picture; raise the speed response if fast turns lag.",
+        "restore": "Restore validated values"
+      },
+      "rotation": {
+        "heading": "Orientation"
+      },
+      "position": {
+        "heading": "Position"
+      },
+      "minCutoff": {
+        "label": "Rest cutoff (Hz)",
+        "help": "{min} to {max}. Lower is steadier at rest, with more lag on slow movements."
+      },
+      "beta": {
+        "label": "Speed response (beta)"
+      },
+      "rotationBeta": {
+        "help": "{min} to {max}, per radian per second. Higher lets fast turns through with less lag."
+      },
+      "positionBeta": {
+        "help": "{min} to {max}, per metre per second. Higher lets fast movements through with less lag."
+      },
+      "dCutoff": {
+        "label": "Speed estimate cutoff (Hz)",
+        "help": "{min} to {max}. How quickly the measured speed follows the head."
+      },
+      "smoothPosition": {
+        "label": "Smooth position",
+        "help": "Off: only orientation is smoothed. The heartbeat moves the head by a fraction of a millimetre, so orientation is what matters."
+      }
+    }
   }
 }

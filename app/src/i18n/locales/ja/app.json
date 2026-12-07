@@ -20,6 +20,9 @@
     "mirror": {
       "label": "手ぶれ補正ミラー"
     },
+    "headsmoothing": {
+      "label": "頭部スムージング"
+    },
     "registry": {
       "label": "アプリケーション レジストリ",
       "subtitle": "プロファイル割り当て用にアプリケーションを登録",

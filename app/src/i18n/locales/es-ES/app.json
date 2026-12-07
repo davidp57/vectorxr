@@ -20,6 +20,9 @@
     "mirror": {
       "label": "Espejo estabilizado"
     },
+    "headsmoothing": {
+      "label": "Suavizado de cabeza"
+    },
     "registry": {
       "label": "Registro de aplicaciones",
       "subtitle": "Registra aplicaciones para asignarles perfiles",

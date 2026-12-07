@@ -187,5 +187,87 @@
         "unavailable": "Os monitores do PC são listados aqui no aplicativo de desktop do VectorXR."
       }
     }
+  },
+  "headSmoothing": {
+    "heading": "Suavização da cabeça",
+    "intro": "Suaviza a pose da cabeça para que o que um jogo desenha preso à sua cabeça, como o IHADSS do AH-64D no DCS, pare de tremer no ritmo do seu coração e dos pequenos movimentos do pescoço. O mundo continua fixo na sua cabeça real. Desativado até você ativá-lo para um jogo.",
+    "liveNote": "As alterações valem em um jogo em execução assim que você salvar.",
+    "notes": {
+      "title": "Bom saber",
+      "summary": "O que é suavizado e o que desativar",
+      "what": {
+        "label": "O que é suavizado.",
+        "body": "{label} A pose da cabeça que o VectorXR recebe do headset e, portanto, tudo o que o jogo posiciona a partir da sua cabeça. Giros rápidos continuam acompanhados: a suavização só é forte enquanto a cabeça está quase parada."
+      },
+      "world": {
+        "label": "O mundo não atrasa.",
+        "body": "{label} O jogo renderiza a partir da cabeça suavizada, e o headset realinha cada quadro com a posição real da sua cabeça, como sempre. Só o que está preso à cabeça fica estável."
+      },
+      "together": {
+        "label": "Com os outros aprimoramentos.",
+        "body": "{label} Quadviews, Pivot e Frame Generation partem todos da mesma cabeça suavizada, então a vista de foco fica no lugar."
+      },
+      "separateLayer": {
+        "label": "A camada dcs-hmd-smoothing.",
+        "body": "{label} Se você usava a camada OpenXR separada dcs-hmd-smoothing, desative-a na página Camadas OpenXR: com as duas, a cabeça seria suavizada duas vezes."
+      }
+    },
+    "binding": {
+      "label": "Desativar ou ativar a suavização da cabeça",
+      "description": "Desativa ou reativa a suavização durante um jogo, nos jogos em que ela está ativada. Ela fica ativa no início de cada jogo.",
+      "none": "Nenhuma atribuição. A suavização continua ativa onde estiver ativada."
+    },
+    "defaultProfile": {
+      "heading": "Perfil padrão",
+      "appliesTo": "Aplica-se a jogos sem um perfil personalizado ativado",
+      "toggleOn": "Perfil padrão ativado",
+      "toggleOff": "Perfil padrão desativado",
+      "offNote": "Desativado para jogos sem perfil personalizado. Os perfis personalizados abaixo continuam ativando-a para os seus jogos."
+    },
+    "customProfiles": {
+      "heading": "Perfis personalizados",
+      "description": "Configure a suavização da cabeça por jogo. Vence o primeiro perfil ativado correspondente.",
+      "add": "Adicionar perfil",
+      "empty": "Ainda não há perfis personalizados. Adicione um perfil para ativar a suavização da cabeça em um jogo, como o DCS.",
+      "duplicateApplication": "{application} já é alvo do perfil {profile}. Vence o primeiro perfil ativo."
+    },
+    "summary": "Em repouso {value} Hz",
+    "fields": {
+      "summary": "Os valores padrão são os validados em voo no DCS com o AH-64D. A maioria dos jogadores nunca precisa mudá-los.",
+      "advanced": {
+        "heading": "Avançado: ajustes do filtro",
+        "validated": "Valores validados",
+        "custom": "Valores personalizados",
+        "help": "Um filtro One-Euro: em repouso, mantém só os movimentos lentos da cabeça, abaixo do corte em repouso; quanto mais rápido a cabeça se move, mais o corte sobe, para que os giros não atrasem. Diminua o corte em repouso para uma imagem mais estável; aumente a resposta à velocidade se os giros rápidos atrasarem.",
+        "restore": "Restaurar valores validados"
+      },
+      "rotation": {
+        "heading": "Orientação"
+      },
+      "position": {
+        "heading": "Posição"
+      },
+      "minCutoff": {
+        "label": "Corte em repouso (Hz)",
+        "help": "De {min} a {max}. Mais baixo é mais estável em repouso, com mais atraso nos movimentos lentos."
+      },
+      "beta": {
+        "label": "Resposta à velocidade (beta)"
+      },
+      "rotationBeta": {
+        "help": "De {min} a {max}, por radiano por segundo. Mais alto deixa passar giros rápidos com menos atraso."
+      },
+      "positionBeta": {
+        "help": "De {min} a {max}, por metro por segundo. Mais alto deixa passar movimentos rápidos com menos atraso."
+      },
+      "dCutoff": {
+        "label": "Corte da estimativa de velocidade (Hz)",
+        "help": "De {min} a {max}. A rapidez com que a velocidade medida acompanha a cabeça."
+      },
+      "smoothPosition": {
+        "label": "Suavizar a posição",
+        "help": "Desativado: só a orientação é suavizada. O batimento move a cabeça uma fração de milímetro; o que importa é a orientação."
+      }
+    }
   }
 }

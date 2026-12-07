@@ -20,6 +20,9 @@
     "mirror": {
       "label": "Miroir stabilisé"
     },
+    "headsmoothing": {
+      "label": "Lissage de la tête"
+    },
     "registry": {
       "label": "Registre des applications",
       "subtitle": "Inscrire des applications pour l'attribution des profils",

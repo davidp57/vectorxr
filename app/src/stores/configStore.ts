@@ -16,7 +16,7 @@ import {
 import { errorText } from '../lib/errors'
 import { t } from '../i18n/index.ts'
 import { createTaskQueue } from '../lib/taskQueue'
-import { cloneConfig, createApplication, createFrameGenProfile, createMirrorProfile, createProfile, createPivotProfile, createQuadViewsProfile, duplicatePivotProfile as clonePivotProfile, createTurboProfile, defaultConfig, defaultProfileName, isDefaultProfileName } from '../lib/model'
+import { cloneConfig, createApplication, createFrameGenProfile, createHeadSmoothingProfile, createMirrorProfile, createProfile, createPivotProfile, createQuadViewsProfile, duplicatePivotProfile as clonePivotProfile, createTurboProfile, defaultConfig, defaultProfileName, isDefaultProfileName } from '../lib/model'
 import type { AppTab, ModuleId, RuntimePacingObservation, TurboMetricsSession, VectorXRConfig } from '../lib/model'
 
 interface StoreState {
@@ -451,6 +451,29 @@ export function useConfigStore() {
     state.config.modules.mirror.profiles.splice(index, 1)
   }
 
+  function addHeadSmoothingProfile() {
+    const defaultApplicationId = state.config.applications[0]?.id
+    state.config.modules.headsmoothing.profiles.push(
+      createHeadSmoothingProfile(state.config.modules.headsmoothing.defaults, defaultApplicationId ? [defaultApplicationId] : []),
+    )
+  }
+
+  function removeHeadSmoothingProfile(index: number) {
+    state.config.modules.headsmoothing.profiles.splice(index, 1)
+  }
+
+  function syncHeadSmoothingProfileName(index: number) {
+    const profile = state.config.modules.headsmoothing.profiles[index]
+    if (!profile) {
+      return
+    }
+
+    if (!profile.name.trim() || isDefaultProfileName(profile.name)) {
+      const firstApplication = state.config.applications.find((application) => application.id === profile.applicationIds[0])
+      profile.name = firstApplication?.name || defaultProfileName()
+    }
+  }
+
   function syncMirrorProfileName(index: number) {
     const profile = state.config.modules.mirror.profiles[index]
     if (!profile) {
@@ -550,6 +573,9 @@ export function useConfigStore() {
     for (const profile of state.config.modules.mirror.profiles) {
       profile.applicationIds = profile.applicationIds.filter((id) => id !== application.id)
     }
+    for (const profile of state.config.modules.headsmoothing.profiles) {
+      profile.applicationIds = profile.applicationIds.filter((id) => id !== application.id)
+    }
   }
 
   return {
@@ -588,6 +614,9 @@ export function useConfigStore() {
     addMirrorProfile,
     removeMirrorProfile,
     syncMirrorProfileName,
+    addHeadSmoothingProfile,
+    removeHeadSmoothingProfile,
+    syncHeadSmoothingProfileName,
     addModuleProfileForApplication,
     addApplication,
     addSeenApplication,

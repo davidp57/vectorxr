@@ -19,7 +19,7 @@ enum class OsdText {
     BadgeOn, BadgeStandby, BadgeWait, BadgePaused, BadgeOff, BadgeUnavailable,
     Disabled, Off, Active, Suspended, TurboPausedForFrameGen, TurboEnabledOff, TurboRecoveryBlocked, TurboAsync,
     TurboSequenced, TurboEnabledWaiting, TurboAnalyzingSuffix,
-    ModuleDepth, ModulePivot, ModuleTurbo, ModuleFrameGen, ModuleQuadviews,
+    ModuleDepth, ModulePivot, ModuleTurbo, ModuleFrameGen, ModuleQuadviews, ModuleHeadSmoothing,
     Motion, MotionReleasing, MotionContinuousShort, MotionSteppedShort, MotionContinuous, MotionStepped,
     PlusPosition, PlusNudge, SnapReturning, SnapEntering, SnapActive, SnapOff, SnapOffNudge, StackedSuffix,
     RestartTurboExperiments, RestartQuadviews, RestartFrameGeneration,

@@ -6772,6 +6772,79 @@ void TestMirrorConfigParsingAndResolution() {
     Expect(unknown.ok && !unknown.warnings.empty(), "An unknown mirror key must warn, not fail");
 }
 
+std::string HeadSmoothingConfig(const std::string& module) {
+    return R"({"version":3,"core":{"enabled":true,"logLevel":"info"},)"
+           R"("applications":[{"id":"dcs","name":"DCS","enabled":true,"match":{"exe":"DCS.exe"}},)"
+           R"({"id":"ac","name":"Assetto Corsa","enabled":true,"match":{"exe":"acs.exe"}}],)"
+           R"("modules":{"depthxr":{"enabled":false,"defaults":{"stereoBoost":1,"convergence":0},)"
+           R"("bindings":{"toggleEnabled":{"type":"none"}},"profiles":[]},)"
+           R"("pivotxr":{"enabled":false,"defaults":{},"profiles":[]})" +
+           (module.empty() ? std::string() : std::string(R"(,"headsmoothing":)") + module) + "}}";
+}
+
+void TestHeadSmoothingConfigParsingAndResolution() {
+    const auto absent = depthxr::ParseConfig(HeadSmoothingConfig(""));
+    const depthxr::HeadSmoothingSettings built_in;
+    Expect(absent.ok && !absent.document.headsmoothing.enabled && absent.document.headsmoothing.profiles.empty() &&
+               absent.document.headsmoothing.toggle_bindings.empty(),
+           "A config without a headsmoothing block must leave Head Smoothing off, with no binding");
+    Expect(built_in.rotation_min_cutoff_hz == 1.0 && built_in.rotation_beta == 2.0 &&
+               built_in.rotation_d_cutoff_hz == 1.0 && built_in.smooth_position &&
+               built_in.position_min_cutoff_hz == 0.5 && built_in.position_beta == 20.0 &&
+               built_in.position_d_cutoff_hz == 1.0,
+           "Head Smoothing's defaults must be the values validated in flight (and the app's)");
+    Expect(!depthxr::ResolveRuntimeConfig(absent.document, "DCS.exe").headsmoothing.enabled,
+           "Head Smoothing must resolve off without a headsmoothing block");
+
+    const auto parsed = depthxr::ParseConfig(HeadSmoothingConfig(
+        R"({"enabled":false,"toggleBindings":[{"type":"keyboard","chord":["Ctrl","Alt","F9"]}],)"
+        R"("defaults":{"rotationMinCutoff":1.0,"rotationBeta":2.0,"rotationDCutoff":1.0,"smoothPosition":true,)"
+        R"("positionMinCutoff":0.5,"positionBeta":20.0,"positionDCutoff":1.0},)"
+        R"("profiles":[{"name":"Off one","enabled":false,"applicationIds":["dcs"],"settings":{"rotationBeta":9}},)"
+        R"({"name":"Apache","enabled":true,"mode":"custom","applicationIds":["dcs"],)"
+        R"("settings":{"rotationMinCutoff":0.6,"rotationBeta":3.5,"rotationDCutoff":2,"smoothPosition":false,)"
+        R"("positionMinCutoff":0.8,"positionBeta":40,"positionDCutoff":1.5}}]})"));
+    Expect(parsed.ok, "A headsmoothing block must parse: " + parsed.error);
+    Expect(parsed.warnings.empty(), "A complete headsmoothing block must not warn");
+    Expect(parsed.document.headsmoothing.toggle_bindings.size() == 1 &&
+               parsed.document.headsmoothing.profiles.size() == 2,
+           "Head Smoothing's binding and both profiles must parse");
+
+    const auto dcs = depthxr::ResolveRuntimeConfig(parsed.document, "C:\\Games\\DCS.exe").headsmoothing;
+    Expect(dcs.enabled && dcs.profile_name == "Apache",
+           "The first enabled Head Smoothing profile must own its application");
+    Expect(dcs.rotation_min_cutoff_hz == 0.6 && dcs.rotation_beta == 3.5 && dcs.rotation_d_cutoff_hz == 2.0 &&
+               !dcs.smooth_position && dcs.position_min_cutoff_hz == 0.8 && dcs.position_beta == 40.0 &&
+               dcs.position_d_cutoff_hz == 1.5,
+           "A Head Smoothing profile's settings must resolve as written");
+    Expect(dcs.toggle_bindings.size() == 1, "Head Smoothing's binding is the module's, whatever the profile");
+    const auto other = depthxr::ResolveRuntimeConfig(parsed.document, "acs.exe").headsmoothing;
+    Expect(!other.enabled && other.toggle_bindings.size() == 1,
+           "An application without a Head Smoothing profile must stay off while the default profile is off");
+
+    const auto defaults_on =
+        depthxr::ParseConfig(HeadSmoothingConfig(R"({"enabled":true,"defaults":{"rotationBeta":4}})"));
+    Expect(defaults_on.ok, "A Head Smoothing default profile must parse");
+    const auto via_defaults = depthxr::ResolveRuntimeConfig(defaults_on.document, "acs.exe").headsmoothing;
+    Expect(via_defaults.enabled && via_defaults.rotation_beta == 4.0 && via_defaults.rotation_min_cutoff_hz == 1.0 &&
+               via_defaults.position_beta == 20.0 && via_defaults.profile_name.empty(),
+           "The Head Smoothing default profile must apply to applications without their own");
+
+    for (const char* bad : {R"({"defaults":{"rotationMinCutoff":0.01}})", R"({"defaults":{"rotationMinCutoff":11}})",
+                            R"({"defaults":{"rotationBeta":-1}})", R"({"defaults":{"rotationBeta":21}})",
+                            R"({"defaults":{"rotationDCutoff":0}})", R"({"defaults":{"positionMinCutoff":"1"}})",
+                            R"({"defaults":{"positionBeta":201}})", R"({"defaults":{"positionDCutoff":11}})",
+                            R"({"defaults":{"smoothPosition":"yes"}})",
+                            R"({"profiles":[{"name":"x","settings":{}}]})",
+                            R"({"profiles":[{"applicationIds":["dcs"],"settings":{"rotationBeta":50}}]})",
+                            R"({"toggleBindings":"F9"})", R"({"enabled":"yes"})"}) {
+        Expect(!depthxr::ParseConfig(HeadSmoothingConfig(bad)).ok,
+               std::string("An invalid headsmoothing block was accepted: ") + bad);
+    }
+    const auto unknown = depthxr::ParseConfig(HeadSmoothingConfig(R"({"defaults":{"rotationBeta":1,"gain":3}})"));
+    Expect(unknown.ok && !unknown.warnings.empty(), "An unknown headsmoothing key must warn, not fail");
+}
+
 void TestDepthSubmissionRestorePreservesApplicationDeltas() {
     const depthxr::ViewAdjustmentData native_views[2] = {
         {{-0.032, 0.0, 0.0}, {-1.0, 0.8, 0.9, -0.9}},
@@ -8400,6 +8473,7 @@ int main() {
     TestQuadViewConvergenceKeepsInsetOffsetsAligned();
     TestDepthSubmissionRestorePreservesApplicationDeltas();
     TestMirrorConfigParsingAndResolution();
+    TestHeadSmoothingConfigParsingAndResolution();
     TestPivotYawAmplifiesBeyondDeadzone();
     TestPivotYawNoOpInsideDeadzone();
     TestSwapchainImageQueuePreservesFifo();

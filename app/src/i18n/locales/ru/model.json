@@ -59,6 +59,7 @@
     "osdCycle": "OSD: сменить макет",
     "screenshot": "Захват и зеркало: сделать снимок экрана",
     "mirrorToggle": "Захват и зеркало: показать или скрыть окно-зеркало",
+    "headSmoothingToggle": "Сглаживание головы: выключить или включить",
     "turboToggle": "Turbo: переключение A/B",
     "turboMetrics": "Turbo: запись метрик",
     "framegenToggle": "Frame Generation: переключение A/B",

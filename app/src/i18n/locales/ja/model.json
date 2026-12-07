@@ -56,6 +56,7 @@
     "osdCycle": "OSD: レイアウトの切り替え",
     "screenshot": "キャプチャとミラー: スクリーンショットの撮影",
     "mirrorToggle": "キャプチャとミラー: ミラー ウィンドウの表示/非表示",
+    "headSmoothingToggle": "頭部スムージング: オフ/オン",
     "turboToggle": "Turbo: A/B 切り替え",
     "turboMetrics": "Turbo: メトリックの記録",
     "framegenToggle": "Frame Generation: A/B 切り替え",

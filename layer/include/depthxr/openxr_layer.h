@@ -33,6 +33,7 @@
 #include "depthxr/head_prediction.h"
 #include "depthxr/input_modifiers.h"
 #include "depthxr/input_press_kinds.h"
+#include "depthxr/head_smoothing.h"
 #include "depthxr/logger.h"
 #include "depthxr/quadviews_frame_cache.h"
 #include "depthxr/quadviews_recovery.h"
@@ -1278,6 +1279,85 @@ class OpenXrLayer {
         // Tests: the window is made and drawn into, never put on the desktop.
         bool on_desktop{true};
     };
+    // Head Smoothing (head_smoothing.h): between VectorXR and the next layer,
+    // on every head-related pose VectorXR asks the runtime for. VectorXR's
+    // next_create_reference_space_, next_destroy_space_, next_locate_space_
+    // and next_locate_views_ are the thunks below once the runtime's are
+    // known; the runtime's own are here. Its lock is taken last: nothing
+    // inside it takes another of the layer's. It is held across the
+    // runtime's xrLocateSpace for the head, at a time the runtime has just
+    // served: a runtime that blocked there until the next xrWaitFrame would
+    // deadlock EndFrame, which takes it to apply new settings.
+    struct HeadSmoothingRelay {
+        mutable std::mutex mutex;
+        PFN_xrCreateReferenceSpace create_reference_space{nullptr};
+        PFN_xrDestroySpace destroy_space{nullptr};
+        PFN_xrLocateSpace locate_space{nullptr};
+        PFN_xrLocateViews locate_views{nullptr};
+        XrSession session{XR_NULL_HANDLE};
+        // Its own LOCAL and VIEW spaces: the head is always measured as VIEW
+        // in LOCAL, whatever spaces the game uses.
+        XrSpace local_space{XR_NULL_HANDLE};
+        XrSpace head_space{XR_NULL_HANDLE};
+        // Every VIEW space made through it, the game's and VectorXR's, with
+        // its session and poseInReferenceSpace.
+        struct ViewSpace {
+            XrSession session{XR_NULL_HANDLE};
+            XrPosef pose{};
+        };
+        std::unordered_map<XrSpace, ViewSpace> view_spaces;
+        HeadSmoothingFrames frames;
+        HeadSmoothingTuning tuning;
+        bool configured{false}; // turned on for this game (and the suite on)
+        bool on{true};          // its binding's state in this session
+        std::uint64_t jumps_logged{0};
+    };
+    HeadSmoothingRelay head_smoothing_;
+    bool head_smoothing_binding_was_down_{false};
+    bool head_smoothing_binding_down_cached_{false};
+    std::optional<InputBinding> head_smoothing_pressed_;
+    std::optional<std::chrono::steady_clock::time_point> head_smoothing_last_poll_time_;
+    static XRAPI_ATTR XrResult XRAPI_CALL HeadSmoothingCreateReferenceSpaceThunk(
+        XrSession session, const XrReferenceSpaceCreateInfo* create_info, XrSpace* space);
+    static XRAPI_ATTR XrResult XRAPI_CALL HeadSmoothingDestroySpaceThunk(XrSpace space);
+    static XRAPI_ATTR XrResult XRAPI_CALL HeadSmoothingLocateSpaceThunk(XrSpace space, XrSpace base_space,
+                                                                       XrTime time, XrSpaceLocation* location);
+    static XRAPI_ATTR XrResult XRAPI_CALL HeadSmoothingLocateViewsThunk(
+        XrSession session, const XrViewLocateInfo* locate_info, XrViewState* view_state, uint32_t capacity,
+        uint32_t* count, XrView* views);
+    XrResult HeadSmoothingCreateReferenceSpace(XrSession session, const XrReferenceSpaceCreateInfo* create_info,
+                                               XrSpace* space);
+    XrResult HeadSmoothingDestroySpace(XrSpace space);
+    XrResult HeadSmoothingLocateSpace(XrSpace space, XrSpace base_space, XrTime time, XrSpaceLocation* location);
+    // Located at `time`, corrected with the frame of `frame_time`: Pivot
+    // locates its head at a clamped time under sequenced Turbo, and must get
+    // the correction its frame's views got.
+    XrResult HeadSmoothingLocateSpaceAt(XrSpace space, XrSpace base_space, XrTime time, XrTime frame_time,
+                                        XrSpaceLocation* location);
+    XrResult LocateInternalViewSpace(XrSpace base_space, XrTime time, XrTime frame_time, XrSpaceLocation* location);
+    XrResult HeadSmoothingLocateViews(XrSession session, const XrViewLocateInfo* locate_info,
+                                      XrViewState* view_state, uint32_t capacity, uint32_t* count, XrView* views);
+    // The correction for a display time (relay mutex held).
+    // The frame of `time`. Only xrLocateViews advances the filter (`advance`),
+    // at the display times the game renders: an xrLocateSpace gets that
+    // frame's correction, or the latest, so that VectorXR's own locates at
+    // other times (clamped under Turbo, eye offsets) never step the filter.
+    HeadSmoothingFrames::Frame HeadSmoothingFrameLocked(XrTime time, bool advance);
+    // Installs the thunks over the runtime's functions just resolved.
+    void InstallHeadSmoothingRelay();
+    void StartHeadSmoothing(XrSession session);
+    // `destroy_spaces` false: the runtime's session is kept for the
+    // process's exit, with a thread possibly still inside it.
+    void StopHeadSmoothing(XrSession session, bool destroy_spaces);
+    void UpdateHeadSmoothingSettingsLocked(const ResolvedRuntimeConfig& previous);
+    void PollHeadSmoothingToggle();
+    bool HeadSmoothingOsdActive() const;
+    // The runtime's xrLocateSpace, under Head Smoothing: VectorXR's own
+    // locates at times that are not display times (prediction probes) must
+    // neither see the smoothed head nor advance its filter.
+    PFN_xrLocateSpace RawLocateSpace() const {
+        return head_smoothing_.locate_space ? head_smoothing_.locate_space : next_locate_space_;
+    }
     MirrorSession mirror_;
     bool mirror_toggle_requested_{false};
     bool mirror_binding_down_cached_{false};
