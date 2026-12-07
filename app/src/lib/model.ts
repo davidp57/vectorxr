@@ -9,7 +9,7 @@ import { formatList, t } from '../i18n/index.ts'
 import { isLocaleCode, type LocaleCode } from '../i18n/locales.ts'
 import { en } from '../i18n/locales/en/index.ts'
 
-export type AppTab = 'osd' | 'home' | 'core' | 'registry' | 'discovery' | 'layers' | 'guides' | 'supporters' | 'about' | 'depthxr' | 'pivotxr' | 'quadviews' | 'turbo' | 'framegen' | 'screenshots' | 'mirror'
+export type AppTab = 'osd' | 'home' | 'core' | 'registry' | 'discovery' | 'layers' | 'guides' | 'supporters' | 'about' | 'depthxr' | 'pivotxr' | 'quadviews' | 'turbo' | 'framegen' | 'screenshots' | 'mirror' | 'headsmoothing'
 // Option values are key names saved in chords; labels are read when shown, so
 // a change of language applies.
 export const keyboardBindingKeyGroups = [
@@ -951,6 +951,84 @@ export function mirrorWindowSize(settings: Pick<MirrorSettings, 'aspect' | 'widt
   return { width: settings.width, height }
 }
 
+// Head Smoothing (Head Smoothing page): a One-Euro filter on the head pose,
+// so that what a game draws attached to the head (DCS's AH-64D IHADSS) stops
+// shaking with the heartbeat. The world stays locked to the real head (the
+// compositor re-aligns each frame). Off unless turned on for the game. The
+// defaults are the values validated in flight in DCS. Cutoffs are in hertz;
+// beta is the cutoff added per radian per second (orientation) or per metre
+// per second (position). The layer rejects a file with a number out of range,
+// so values are clamped on load.
+export const headSmoothingLimits = {
+  rotationMinCutoff: { min: 0.05, max: 10 },
+  rotationBeta: { min: 0, max: 20 },
+  rotationDCutoff: { min: 0.1, max: 10 },
+  positionMinCutoff: { min: 0.05, max: 10 },
+  positionBeta: { min: 0, max: 200 },
+  positionDCutoff: { min: 0.1, max: 10 },
+} as const
+export type HeadSmoothingNumberKey = keyof typeof headSmoothingLimits
+export const headSmoothingNumberKeys = Object.keys(headSmoothingLimits) as HeadSmoothingNumberKey[]
+
+export interface HeadSmoothingSettings {
+  rotationMinCutoff: number
+  rotationBeta: number
+  rotationDCutoff: number
+  smoothPosition: boolean
+  positionMinCutoff: number
+  positionBeta: number
+  positionDCutoff: number
+}
+
+export interface HeadSmoothingProfileConfig {
+  name: string
+  enabled: boolean
+  applicationIds: string[]
+  settings: HeadSmoothingSettings
+}
+
+export interface HeadSmoothingModuleConfig {
+  enabled: boolean
+  // Module-wide: any one turns the smoothing off or back on in the running game.
+  toggleBindings: InputBinding[]
+  defaults: HeadSmoothingSettings
+  profiles: HeadSmoothingProfileConfig[]
+}
+
+export function defaultHeadSmoothingSettings(): HeadSmoothingSettings {
+  return {
+    rotationMinCutoff: 1,
+    rotationBeta: 2,
+    rotationDCutoff: 1,
+    smoothPosition: true,
+    positionMinCutoff: 0.5,
+    positionBeta: 20,
+    positionDCutoff: 1,
+  }
+}
+
+export function defaultHeadSmoothingModule(): HeadSmoothingModuleConfig {
+  return { enabled: false, toggleBindings: [], defaults: defaultHeadSmoothingSettings(), profiles: [] }
+}
+
+// Clamps to the setting's range. Not a number: the fallback.
+export function normalizeHeadSmoothingNumber(key: HeadSmoothingNumberKey, value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback
+  }
+  const { min, max } = headSmoothingLimits[key]
+  return Math.min(max, Math.max(min, value))
+}
+
+export function normalizeHeadSmoothingSettings(value: unknown, fallback: HeadSmoothingSettings = defaultHeadSmoothingSettings()): HeadSmoothingSettings {
+  const source = isRecord(value) ? value : {}
+  const settings = { ...fallback, smoothPosition: normalizeBoolean(source.smoothPosition, fallback.smoothPosition) }
+  for (const key of headSmoothingNumberKeys) {
+    settings[key] = normalizeHeadSmoothingNumber(key, source[key], fallback[key])
+  }
+  return settings
+}
+
 // One row of the layer-written runtime-pacing.json sidecar: what Auto pacing
 // learned about a runtime. Read-only facts; user intent lives in the config.
 export interface RuntimePacingObservation {
@@ -1011,6 +1089,7 @@ export interface VectorXRConfig {
     turbo: TurboModuleConfig
     framegen: FrameGenModuleConfig
     mirror: MirrorModuleConfig
+    headsmoothing: HeadSmoothingModuleConfig
   }
 }
 
@@ -1350,6 +1429,7 @@ export function defaultConfig(): VectorXRConfig {
       },
       framegen: defaultFrameGenModule(),
       mirror: defaultMirrorModule(),
+      headsmoothing: defaultHeadSmoothingModule(),
     },
   }
 }
@@ -1446,6 +1526,15 @@ export function createFrameGenProfile(defaultSettings: FrameGenSettings, applica
 }
 
 export function createMirrorProfile(defaultSettings: MirrorSettings, applicationIds: string[] = []): MirrorProfileConfig {
+  return {
+    name: defaultProfileName(),
+    enabled: true,
+    applicationIds,
+    settings: { ...defaultSettings },
+  }
+}
+
+export function createHeadSmoothingProfile(defaultSettings: HeadSmoothingSettings, applicationIds: string[] = []): HeadSmoothingProfileConfig {
   return {
     name: defaultProfileName(),
     enabled: true,
@@ -1917,6 +2006,7 @@ function savedBindingAssignments(config: VectorXRConfig): SavedBindingAssignment
   pushBindingAssignments(assignments, 'osd.cycle', t('model.actions.osdCycle'), config.core.osd.cycleBindings)
   pushBindingAssignments(assignments, 'screenshot', t('model.actions.screenshot'), config.core.screenshot.bindings)
   pushBindingAssignments(assignments, 'mirror.toggle', t('model.actions.mirrorToggle'), config.modules.mirror.bindings)
+  pushBindingAssignments(assignments, 'headsmoothing.toggle', t('model.actions.headSmoothingToggle'), config.modules.headsmoothing.toggleBindings)
   pushBindingAssignments(assignments, 'turbo.toggle', t('model.actions.turboToggle'), config.modules.turbo.toggleBindings)
   pushBindingAssignments(assignments, 'turbo.metrics', t('model.actions.turboMetrics'), config.modules.turbo.metricsBindings)
   pushBindingAssignments(assignments, 'framegen.toggle', t('model.actions.framegenToggle'), config.modules.framegen.toggleBindings)
@@ -2151,12 +2241,15 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
   const framegen = isRecord(modules.framegen) ? modules.framegen : {}
   // Optional: configs written before the stabilized mirror window have no mirror block.
   const mirror = isRecord(modules.mirror) ? modules.mirror : {}
+  // Optional: configs written before Head Smoothing have no headsmoothing block.
+  const headsmoothing = isRecord(modules.headsmoothing) ? modules.headsmoothing : {}
   const depthProfileValues = Array.isArray(depthxr.profiles) ? depthxr.profiles : []
   const pivotProfileValues = Array.isArray(pivotxr.profiles) ? pivotxr.profiles : []
   const quadViewsProfileValues = Array.isArray(quadviews.profiles) ? quadviews.profiles : []
   const turboProfileValues = Array.isArray(turbo.profiles) ? turbo.profiles : []
   const frameGenProfileValues = Array.isArray(framegen.profiles) ? framegen.profiles : []
   const mirrorProfileValues = Array.isArray(mirror.profiles) ? mirror.profiles : []
+  const headSmoothingProfileValues = Array.isArray(headsmoothing.profiles) ? headsmoothing.profiles : []
   const legacyTurboExperimental = normalizeTurboExperimental(turbo.experimental)
   const applicationValues = Array.isArray(source.applications) ? source.applications : []
   const applications: RegisteredApplication[] = []
@@ -2193,6 +2286,7 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
   const quadViewsDefaults = normalizeQuadViewsSettings(quadviews.defaults, fallback.modules.quadviews.defaults)
   const frameGenDefaults = normalizeFrameGenSettings(framegen.defaults, fallback.modules.framegen.defaults)
   const mirrorDefaults = normalizeMirrorSettings(mirror.defaults, fallback.modules.mirror.defaults)
+  const headSmoothingDefaults = normalizeHeadSmoothingSettings(headsmoothing.defaults, fallback.modules.headsmoothing.defaults)
 
   return {
     ...unknownEntries(source, ['version', 'core', 'applications', 'modules']),
@@ -2208,7 +2302,7 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
     },
     applications,
     modules: {
-      ...unknownEntries(modules, ['depthxr', 'pivotxr', 'quadviews', 'turbo', 'framegen', 'mirror']),
+      ...unknownEntries(modules, ['depthxr', 'pivotxr', 'quadviews', 'turbo', 'framegen', 'mirror', 'headsmoothing']),
       depthxr: {
         enabled: normalizeBoolean(depthxr.enabled, fallback.modules.depthxr.enabled),
         defaults: normalizeDepthXRSettings(depthxr.defaults, fallback.modules.depthxr.defaults),
@@ -2369,6 +2463,23 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
         profiles: mirrorProfileValues.map((profileValue) => {
           const profile = isRecord(profileValue) ? profileValue : {}
           const settings = normalizeMirrorSettings(profile.settings, mirrorDefaults)
+          const applicationIds = applicationIdsFromProfile(profile, applications)
+
+          return {
+            name: normalizeString(profile.name, defaultProfileName()),
+            enabled: normalizeBoolean(profile.enabled, true),
+            applicationIds,
+            settings,
+          }
+        }),
+      },
+      headsmoothing: {
+        enabled: normalizeBoolean(headsmoothing.enabled, fallback.modules.headsmoothing.enabled),
+        toggleBindings: normalizeInputBindings(headsmoothing.toggleBindings),
+        defaults: headSmoothingDefaults,
+        profiles: headSmoothingProfileValues.map((profileValue) => {
+          const profile = isRecord(profileValue) ? profileValue : {}
+          const settings = normalizeHeadSmoothingSettings(profile.settings, headSmoothingDefaults)
           const applicationIds = applicationIdsFromProfile(profile, applications)
 
           return {

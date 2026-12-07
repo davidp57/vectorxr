@@ -53,6 +53,7 @@
     "osdCycle": "OSD：切换布局",
     "screenshot": "捕获与镜像：截图",
     "mirrorToggle": "捕获与镜像：显示或隐藏镜像窗口",
+    "headSmoothingToggle": "头部平滑：关闭或开启",
     "turboToggle": "Turbo：A/B 切换",
     "turboMetrics": "Turbo：指标捕获",
     "framegenToggle": "Frame Generation：A/B 切换",

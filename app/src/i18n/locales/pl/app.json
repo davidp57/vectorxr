@@ -20,6 +20,9 @@
     "mirror": {
       "label": "Stabilizowany podgląd"
     },
+    "headsmoothing": {
+      "label": "Wygładzanie głowy"
+    },
     "registry": {
       "label": "Rejestr aplikacji",
       "subtitle": "Rejestrowanie aplikacji do przypisywania profili",

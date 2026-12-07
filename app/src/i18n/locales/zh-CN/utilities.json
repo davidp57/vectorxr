@@ -187,5 +187,87 @@
         "unavailable": "在 VectorXR 桌面应用中，这里会列出电脑的显示器。"
       }
     }
+  },
+  "headSmoothing": {
+    "heading": "头部平滑",
+    "intro": "平滑头部姿态，让游戏固定在头部绘制的内容（例如 DCS 中 AH-64D 的 IHADSS）不再随心跳和颈部的细小动作抖动。世界仍锁定在您真实的头部位置。在您为某个游戏开启之前保持关闭。",
+    "liveNote": "保存后，更改会立即在运行中的游戏里生效。",
+    "notes": {
+      "title": "须知",
+      "summary": "平滑的内容，以及需要关闭的内容",
+      "what": {
+        "label": "平滑的内容。",
+        "body": "{label} VectorXR 从头显获得的头部姿态，因此也包括游戏根据您的头部放置的所有内容。快速转头仍能跟上：只有在头部几乎静止时，平滑才会很强。"
+      },
+      "world": {
+        "label": "世界不会滞后。",
+        "body": "{label} 游戏从平滑后的头部渲染，头显照常把每一帧重新对齐到头部的真实位置。只有固定在头部的内容会变稳。"
+      },
+      "together": {
+        "label": "与其他增强功能一起。",
+        "body": "{label} Quadviews、Pivot 和 Frame Generation 都从同一个平滑后的头部开始，因此焦点视图保持在原位。"
+      },
+      "separateLayer": {
+        "label": "dcs-hmd-smoothing 层。",
+        "body": "{label} 如果您曾使用单独的 OpenXR 层 dcs-hmd-smoothing，请在“OpenXR 层”页面将其关闭：两者同时开启时，头部会被平滑两次。"
+      }
+    },
+    "binding": {
+      "label": "关闭或开启头部平滑",
+      "description": "在游戏运行时，于已开启它的游戏中关闭或重新开启平滑。每个游戏启动时它都是开启的。",
+      "none": "未分配绑定。凡是已开启的地方，平滑都保持开启。"
+    },
+    "defaultProfile": {
+      "heading": "默认配置文件",
+      "appliesTo": "适用于没有已启用自定义配置文件的游戏",
+      "toggleOn": "默认配置文件已开启",
+      "toggleOff": "默认配置文件已关闭",
+      "offNote": "对没有自定义配置文件的游戏关闭。下面的自定义配置文件仍会为各自的游戏开启它。"
+    },
+    "customProfiles": {
+      "heading": "自定义配置文件",
+      "description": "按游戏设置头部平滑。第一个匹配的已启用配置文件优先。",
+      "add": "添加配置文件",
+      "empty": "还没有自定义配置文件。添加一个配置文件，即可为 DCS 等游戏开启头部平滑。",
+      "duplicateApplication": "{application} 已被配置文件 {profile} 指定。第一个活动的配置文件优先。"
+    },
+    "summary": "静止 {value} Hz",
+    "fields": {
+      "summary": "默认值是在 DCS 中驾驶 AH-64D 飞行验证过的数值。大多数玩家无需更改。",
+      "advanced": {
+        "heading": "高级：滤波器设置",
+        "validated": "已验证的值",
+        "custom": "自定义值",
+        "help": "One-Euro 滤波器：静止时只保留低于静止截止频率的缓慢头部运动；头部移动越快，截止频率越高，因此转头不会滞后。想要更稳定的画面，请降低静止截止频率；如果快速转头滞后，请提高速度响应。",
+        "restore": "恢复已验证的值"
+      },
+      "rotation": {
+        "heading": "朝向"
+      },
+      "position": {
+        "heading": "位置"
+      },
+      "minCutoff": {
+        "label": "静止截止频率 (Hz)",
+        "help": "{min} 到 {max}。越低，静止时越稳定，缓慢动作的滞后也越大。"
+      },
+      "beta": {
+        "label": "速度响应 (beta)"
+      },
+      "rotationBeta": {
+        "help": "{min} 到 {max}，每弧度每秒。越高，快速转头通过时的滞后越小。"
+      },
+      "positionBeta": {
+        "help": "{min} 到 {max}，每米每秒。越高，快速移动通过时的滞后越小。"
+      },
+      "dCutoff": {
+        "label": "速度估计截止频率 (Hz)",
+        "help": "{min} 到 {max}。测得的速度跟随头部的快慢。"
+      },
+      "smoothPosition": {
+        "label": "平滑位置",
+        "help": "关闭时只平滑朝向。心跳只会让头部移动不到一毫米，所以朝向才是关键。"
+      }
+    }
   }
 }

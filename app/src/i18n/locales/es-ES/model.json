@@ -54,6 +54,7 @@
     "osdCycle": "OSD: cambiar diseño",
     "screenshot": "Captura y espejo: hacer captura de pantalla",
     "mirrorToggle": "Captura y espejo: mostrar u ocultar la ventana espejo",
+    "headSmoothingToggle": "Suavizado de cabeza: desactivar o activar",
     "turboToggle": "Turbo: alternar A/B",
     "turboMetrics": "Turbo: captura de métricas",
     "framegenToggle": "Frame Generation: alternar A/B",

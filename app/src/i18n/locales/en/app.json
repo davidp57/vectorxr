@@ -20,6 +20,9 @@
     "mirror": {
       "label": "Stabilized Mirror"
     },
+    "headsmoothing": {
+      "label": "Head Smoothing"
+    },
     "registry": {
       "label": "Application Registry",
       "subtitle": "Register applications for profile assignment",

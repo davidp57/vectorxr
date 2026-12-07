@@ -20,6 +20,9 @@
     "mirror": {
       "label": "안정화 미러"
     },
+    "headsmoothing": {
+      "label": "머리 스무딩"
+    },
     "registry": {
       "label": "애플리케이션 레지스트리",
       "subtitle": "프로필 할당을 위한 애플리케이션 등록",

@@ -187,5 +187,87 @@
         "unavailable": "Die Monitore des PCs werden hier in der VectorXR-Desktop-App aufgelistet."
       }
     }
+  },
+  "headSmoothing": {
+    "heading": "Kopfglättung",
+    "intro": "Glättet die Kopfpose, damit das, was ein Spiel am Kopf befestigt zeichnet – etwa das IHADSS der AH-64D in DCS –, nicht mehr im Takt Ihres Herzschlags und kleiner Nackenbewegungen zittert. Die Welt bleibt an Ihrem echten Kopf ausgerichtet. Aus, bis Sie sie für ein Spiel einschalten.",
+    "liveNote": "Änderungen wirken in einem laufenden Spiel, sobald Sie speichern.",
+    "notes": {
+      "title": "Gut zu wissen",
+      "summary": "Was geglättet wird und was Sie ausschalten sollten",
+      "what": {
+        "label": "Was geglättet wird.",
+        "body": "{label} Die Kopfpose, die VectorXR vom Headset erhält, und damit alles, was das Spiel von Ihrem Kopf aus platziert. Schnellen Kopfbewegungen folgt sie weiterhin: Stark geglättet wird nur, während der Kopf fast still ist."
+      },
+      "world": {
+        "label": "Die Welt hinkt nicht hinterher.",
+        "body": "{label} Das Spiel rendert vom geglätteten Kopf aus, und das Headset richtet jedes Bild wie immer auf die echte Kopfposition aus. Nur was am Kopf befestigt ist, wird ruhiger."
+      },
+      "together": {
+        "label": "Mit den anderen Erweiterungen.",
+        "body": "{label} Quadviews, Pivot und Frame Generation gehen alle vom selben geglätteten Kopf aus; die Fokusansicht bleibt an ihrem Platz."
+      },
+      "separateLayer": {
+        "label": "Die Ebene dcs-hmd-smoothing.",
+        "body": "{label} Wenn Sie die separate OpenXR-Ebene dcs-hmd-smoothing verwendet haben, schalten Sie sie auf der Seite OpenXR-Ebenen aus: Mit beiden würde der Kopf doppelt geglättet."
+      }
+    },
+    "binding": {
+      "label": "Kopfglättung aus- oder einschalten",
+      "description": "Schaltet die Glättung während eines Spiels aus oder wieder ein, in Spielen, in denen sie eingeschaltet ist. Bei jedem Spielstart ist sie an.",
+      "none": "Keine Belegung. Die Glättung bleibt überall an, wo sie eingeschaltet ist."
+    },
+    "defaultProfile": {
+      "heading": "Standardprofil",
+      "appliesTo": "Gilt für Spiele ohne aktiviertes benutzerdefiniertes Profil",
+      "toggleOn": "Standardprofil an",
+      "toggleOff": "Standardprofil aus",
+      "offNote": "Aus für Spiele ohne benutzerdefiniertes Profil. Die benutzerdefinierten Profile unten schalten sie für ihre Spiele trotzdem ein."
+    },
+    "customProfiles": {
+      "heading": "Benutzerdefinierte Profile",
+      "description": "Kopfglättung pro Spiel einstellen. Das erste aktivierte passende Profil gewinnt.",
+      "add": "Profil hinzufügen",
+      "empty": "Noch keine benutzerdefinierten Profile. Fügen Sie ein Profil hinzu, um die Kopfglättung für ein Spiel wie DCS einzuschalten.",
+      "duplicateApplication": "{application} ist bereits Ziel von Profil {profile}. Das erste aktive Profil gewinnt."
+    },
+    "summary": "In Ruhe {value} Hz",
+    "fields": {
+      "summary": "Die Standardwerte sind die im Flug in DCS mit der AH-64D bestätigten Werte. Die meisten Spieler müssen sie nie ändern.",
+      "advanced": {
+        "heading": "Erweitert: Filtereinstellungen",
+        "validated": "Bestätigte Werte",
+        "custom": "Eigene Werte",
+        "help": "Ein One-Euro-Filter: In Ruhe lässt er nur langsame Kopfbewegungen unterhalb der Ruhe-Grenzfrequenz durch; je schneller sich der Kopf bewegt, desto höher steigt die Grenzfrequenz, sodass Drehungen nicht nachhinken. Senken Sie die Ruhe-Grenzfrequenz für ein ruhigeres Bild; erhöhen Sie die Geschwindigkeitsreaktion, wenn schnelle Drehungen nachhinken.",
+        "restore": "Bestätigte Werte wiederherstellen"
+      },
+      "rotation": {
+        "heading": "Ausrichtung"
+      },
+      "position": {
+        "heading": "Position"
+      },
+      "minCutoff": {
+        "label": "Ruhe-Grenzfrequenz (Hz)",
+        "help": "{min} bis {max}. Niedriger ist in Ruhe ruhiger, mit mehr Verzögerung bei langsamen Bewegungen."
+      },
+      "beta": {
+        "label": "Geschwindigkeitsreaktion (Beta)"
+      },
+      "rotationBeta": {
+        "help": "{min} bis {max}, pro Radiant pro Sekunde. Höher lässt schnelle Drehungen mit weniger Verzögerung durch."
+      },
+      "positionBeta": {
+        "help": "{min} bis {max}, pro Meter pro Sekunde. Höher lässt schnelle Bewegungen mit weniger Verzögerung durch."
+      },
+      "dCutoff": {
+        "label": "Grenzfrequenz der Geschwindigkeitsschätzung (Hz)",
+        "help": "{min} bis {max}. Wie schnell die gemessene Geschwindigkeit dem Kopf folgt."
+      },
+      "smoothPosition": {
+        "label": "Position glätten",
+        "help": "Aus: Nur die Ausrichtung wird geglättet. Der Herzschlag bewegt den Kopf nur um Bruchteile eines Millimeters; entscheidend ist die Ausrichtung."
+      }
+    }
   }
 }

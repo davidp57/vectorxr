@@ -54,6 +54,7 @@
     "osdCycle": "OSD: switch layout",
     "screenshot": "Capture & Mirror: take screenshot",
     "mirrorToggle": "Capture & Mirror: show or hide mirror window",
+    "headSmoothingToggle": "Head Smoothing: turn off or on",
     "turboToggle": "Turbo: A/B toggle",
     "turboMetrics": "Turbo: metrics capture",
     "framegenToggle": "Frame Generation: A/B toggle",
