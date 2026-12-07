@@ -233,7 +233,8 @@ LinkReading WaitFor(const LinkMonitor& monitor, Check check, std::chrono::millis
 // that answers its pings; live spikes, and SteamVR starting a new log.
 void TestSamplerWithLogs() {
     const std::filesystem::path folder =
-        std::filesystem::temp_directory_path() / ("vectorxr_link_tests_" + std::to_string(LinkClock::now().time_since_epoch().count()));
+        std::filesystem::temp_directory_path() /
+        ("vectorxr_link_tests_" + std::to_string(LinkClock::now().time_since_epoch().count()));
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
     const auto link = folder / "driver_vrlink.txt";
@@ -242,7 +243,8 @@ void TestSamplerWithLogs() {
     Append(link, std::string(kStart) + "\n" + kBindLan + "\n" + kShutdown + "\n" + kStart + "\n" +
                      "x - SVLDataLinkUber::AddAndInitLinkTransfer 127.0.0.1 (BIND)\n" + kEstimate + "\n" + kSpike +
                      "\n");
-    Append(clients, "[2026-12-06 21:09:54] Client 1 (frame) added standby direct connection 0x6a1 at 127.0.0.1:27036\n");
+    Append(clients,
+           "[2026-12-06 21:09:54] Client 1 (frame) added standby direct connection 0x6a1 at 127.0.0.1:27036\n");
     LinkMonitor monitor;
     monitor.SetLogsFolder(folder);
     monitor.SetWanted(true);
@@ -263,7 +265,8 @@ void TestSamplerWithLogs() {
     std::this_thread::sleep_for(400ms);
     Append(link, "50.0 Mbit/s (auto: 1)\n");
     reading = WaitFor(monitor, [](const LinkReading& r) { return r.estimate_mbps && *r.estimate_mbps != 232.0; });
-    Expect(reading.estimate_mbps && Near(*reading.estimate_mbps, 150.0, 1e-9), "a line written in two parts was misread");
+    Expect(reading.estimate_mbps && Near(*reading.estimate_mbps, 150.0, 1e-9),
+           "a line written in two parts was misread");
     // A spike written while the row was away is history when it comes back.
     monitor.SetWanted(false);
     std::this_thread::sleep_for(600ms);

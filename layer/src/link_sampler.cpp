@@ -240,7 +240,8 @@ std::vector<LocalAddress> LocalAddresses(const IpHelper& ip) {
     }
     for (ULONG i = 0; i < table->NumEntries; ++i) {
         const MIB_UNICASTIPADDRESS_ROW& row = table->Table[i];
-        addresses.push_back({_byteswap_ulong(row.Address.Ipv4.sin_addr.s_addr), row.OnLinkPrefixLength, row.InterfaceIndex});
+        addresses.push_back(
+            {_byteswap_ulong(row.Address.Ipv4.sin_addr.s_addr), row.OnLinkPrefixLength, row.InterfaceIndex});
     }
     ip.free_table(table);
     return addresses;

@@ -253,8 +253,8 @@ LinkKind ClassifyLinkAdapter(std::uint32_t if_type, std::string_view description
     std::string lower(description);
     std::transform(lower.begin(), lower.end(), lower.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (lower.find("ncm") != std::string::npos || lower.find("rndis") != std::string::npos || lower.find("remote ndis") != std::string::npos ||
-        lower.find("usb") != std::string::npos) {
+    const auto has = [&](const char* word) { return lower.find(word) != std::string::npos; };
+    if (has("ncm") || has("rndis") || has("remote ndis") || has("usb")) {
         return LinkKind::kUsb;
     }
     if (if_type == 71) {
@@ -323,7 +323,8 @@ LinkOsdText DescribeLink(const LinkReading& reading, OsdLanguage language) {
         text.loss_high = loss >= kLinkLossHighPercent;
     }
     if (ping.jitter_ms) {
-        text.loss_detail = OsdFormat(language, OsdText::LinkJitter, Fixed(*ping.jitter_ms, *ping.jitter_ms < 10.0 ? 1 : 0));
+        const double jitter = *ping.jitter_ms;
+        text.loss_detail = OsdFormat(language, OsdText::LinkJitter, Fixed(jitter, jitter < 10.0 ? 1 : 0));
     }
     text.spikes_high = reading.spikes >= kLinkSpikesHigh;
     text.loss_detail += (text.loss_detail.empty() ? "" : kSeparator) +
