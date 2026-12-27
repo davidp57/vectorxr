@@ -9,7 +9,7 @@ import { formatList, t } from '../i18n/index.ts'
 import { isLocaleCode, type LocaleCode } from '../i18n/locales.ts'
 import { en } from '../i18n/locales/en/index.ts'
 
-export type AppTab = 'osd' | 'home' | 'core' | 'registry' | 'discovery' | 'layers' | 'guides' | 'supporters' | 'about' | 'depthxr' | 'pivotxr' | 'quadviews' | 'turbo' | 'framegen' | 'screenshots' | 'mirror' | 'headsmoothing'
+export type AppTab = 'osd' | 'home' | 'core' | 'registry' | 'discovery' | 'layers' | 'guides' | 'supporters' | 'about' | 'depthxr' | 'pivotxr' | 'quadviews' | 'turbo' | 'framegen' | 'crop' | 'image' | 'screenshots' | 'mirror' | 'headsmoothing'
 // Option values are key names saved in chords; labels are read when shown, so
 // a change of language applies.
 export const keyboardBindingKeyGroups = [
@@ -386,7 +386,8 @@ export function normalizeOsdSettings(value: unknown): OsdSettings {
 }
 
 // Full-resolution screenshots (Screenshots page): a binding that works in every
-// game saves each eye's image as the game rendered it. `folder` is an
+// game saves each eye's image as it goes to the runtime (the game's frame,
+// after Sharpening & Color when that is on). `folder` is an
 // absolute path; absent means Pictures\VectorXR. The layer adds a folder per
 // game under either.
 export const screenshotEyes = ['both', 'left', 'right'] as const
@@ -868,8 +869,8 @@ export interface FrameGenSettings {
   extendHeadPrediction?: boolean
   // Edge fill: frames Frame Generation writes reach a few degrees past the
   // game's field of view, the margin repeating the frame's edge. Present only
-  // when on, like extendHeadPrediction; not in the app's pages until it has
-  // flown (set in settings.json), but kept when the app saves.
+  // when on, like extendHeadPrediction. Shown in Frame Generation's advanced
+  // settings as an experimental option, off by default.
   edgeFill?: boolean
   // Fixed Auto's lowest rate (stored only when set): with '2x' Auto keeps
   // generating even while the game could hold the refresh rate by itself.
@@ -974,6 +975,225 @@ export function normalizeFrameGenSettings(value: unknown, fallback: FrameGenSett
 
 export function normalizeFrameGenDiagnosticView(value: unknown): FrameGenDiagnosticView {
   return frameGenDiagnosticViews.includes(value as FrameGenDiagnosticView) ? value as FrameGenDiagnosticView : 'off'
+}
+
+// Performance Crop: the layer narrows the field of view the game renders, so
+// the game allocates smaller eye images and renders fewer pixels. Each edge is
+// the percentage of the eye image (tangent-space image fraction) cut away,
+// 0-40. outer is the left eye's left edge and the right eye's right edge;
+// inner is the nose side of each eye (advanced); top and bottom apply to both
+// eyes. `linked` is a UI convenience the layer ignores: top and bottom move
+// together. Enablement and every value apply when the game next starts (the
+// pixel budget is fixed when the game creates its images). Values keep one
+// decimal: the sliders move in whole percent, a hand-edited 7.5 survives.
+export const cropLimits = { min: 0, max: 40 } as const
+export const cropEdges = ['top', 'bottom', 'outer', 'inner'] as const
+export type CropEdge = typeof cropEdges[number]
+
+// The fill: a picture VectorXR shows in the area the crop cut away, instead of
+// black. It is a composition layer of VectorXR's own around the game's image.
+// Unlike the edges it applies while the game runs. tint ("#RRGGBB") multiplies
+// the picture's colours; opacity is 0-100, brightness 0-200 (100 unchanged),
+// softness 0-100 (how far from the game's image the picture fades in from
+// black), rounding 0-100 (how round the opening's corners are: 0 the cropped
+// rectangle, 100 an oval). imagePath is a PNG's full path for the "image" style, "" for none.
+// The layer rejects a file with a number out of range, an unknown style or
+// fit, or a tint that is not # and six hex digits, so values are normalized
+// when a config loads and validated before one is saved.
+export const cropFillStyles = ['helmet', 'visor', 'halo', 'color', 'image'] as const
+export type CropFillStyle = typeof cropFillStyles[number]
+export const cropFillFits = ['stretch', 'cover', 'contain'] as const
+export type CropFillFit = typeof cropFillFits[number]
+export const cropFillLimits = {
+  opacity: { min: 0, max: 100 },
+  brightness: { min: 0, max: 200 },
+  softness: { min: 0, max: 100 },
+  rounding: { min: 0, max: 100 },
+} as const
+export type CropFillLevel = keyof typeof cropFillLimits
+
+export interface CropFillSettings {
+  enabled: boolean
+  style: CropFillStyle
+  tint: string
+  opacity: number
+  brightness: number
+  softness: number
+  rounding: number
+  imagePath: string
+  imageFit: CropFillFit
+}
+
+export interface CropSettings {
+  top: number
+  bottom: number
+  outer: number
+  inner: number
+  linked: boolean
+  fill: CropFillSettings
+}
+
+export interface CropProfileConfig {
+  name: string
+  enabled: boolean
+  applicationIds: string[]
+  settings: CropSettings
+}
+
+export interface CropModuleConfig {
+  enabled: boolean
+  defaults: CropSettings
+  profiles: CropProfileConfig[]
+}
+
+// Presets keep the nose side (inner) at 0: it is where the two eyes overlap.
+//   Mild:       top 5,  bottom 8,  outer 5,  inner 0  (about 83% of the pixels)
+//   Cockpit:    top 8,  bottom 15, outer 10, inner 0  (about 69%)
+//   Sim Racing: top 15, bottom 12, outer 6,  inner 0  (about 69%, more off the sky)
+export const cropPresetIds = ['mild', 'cockpit', 'simRacing'] as const
+export type CropPresetId = typeof cropPresetIds[number]
+export const cropPresets: Readonly<Record<CropPresetId, Readonly<Pick<CropSettings, CropEdge>>>> = {
+  mild: { top: 5, bottom: 8, outer: 5, inner: 0 },
+  cockpit: { top: 8, bottom: 15, outer: 10, inner: 0 },
+  simRacing: { top: 15, bottom: 12, outer: 6, inner: 0 },
+}
+
+export function defaultCropFillSettings(): CropFillSettings {
+  return { enabled: false, style: 'helmet', tint: '#FFFFFF', opacity: 100, brightness: 100, softness: 30, rounding: 0, imagePath: '', imageFit: 'stretch' }
+}
+
+export function defaultCropSettings(): CropSettings {
+  return { top: 0, bottom: 0, outer: 0, inner: 0, linked: false, fill: defaultCropFillSettings() }
+}
+
+export function defaultCropModule(): CropModuleConfig {
+  return { enabled: false, defaults: defaultCropSettings(), profiles: [] }
+}
+
+// Clamps to 0-40 and keeps one decimal. Not a number: the fallback.
+export function normalizeCropValue(value: unknown, fallback = 0): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback
+  }
+  const clamped = Math.min(cropLimits.max, Math.max(cropLimits.min, value))
+  return Math.round(clamped * 10) / 10
+}
+
+export function normalizeCropSettings(value: unknown, fallback: CropSettings = defaultCropSettings()): CropSettings {
+  const source = isRecord(value) ? value : {}
+  return {
+    top: normalizeCropValue(source.top, fallback.top),
+    bottom: normalizeCropValue(source.bottom, fallback.bottom),
+    outer: normalizeCropValue(source.outer, fallback.outer),
+    inner: normalizeCropValue(source.inner, fallback.inner),
+    linked: typeof source.linked === 'boolean' ? source.linked : fallback.linked,
+    fill: normalizeCropFillSettings(source.fill, fallback.fill),
+  }
+}
+
+// "#RRGGBB" in capitals, or null when the text is not # and six hex digits.
+export function normalizeCropFillTint(value: unknown): string | null {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim().toUpperCase() : null
+}
+
+// Always a fresh object. What is missing or not valid takes the fallback's
+// value (a profile's: the module defaults'); numbers clamp to their range and
+// keep one decimal.
+export function normalizeCropFillSettings(value: unknown, fallback: CropFillSettings = defaultCropFillSettings()): CropFillSettings {
+  const source = isRecord(value) ? value : {}
+  const level = (name: CropFillLevel) => {
+    const { min, max } = cropFillLimits[name]
+    const number = source[name]
+    if (typeof number !== 'number' || !Number.isFinite(number)) return fallback[name]
+    return Math.round(Math.min(max, Math.max(min, number)) * 10) / 10
+  }
+  return {
+    enabled: typeof source.enabled === 'boolean' ? source.enabled : fallback.enabled,
+    style: cropFillStyles.includes(source.style as CropFillStyle) ? source.style as CropFillStyle : fallback.style,
+    tint: normalizeCropFillTint(source.tint) ?? fallback.tint,
+    opacity: level('opacity'),
+    brightness: level('brightness'),
+    softness: level('softness'),
+    rounding: level('rounding'),
+    imagePath: typeof source.imagePath === 'string' ? source.imagePath.trim() : fallback.imagePath,
+    imageFit: cropFillFits.includes(source.imageFit as CropFillFit) ? source.imageFit as CropFillFit : fallback.imageFit,
+  }
+}
+
+// The share of each eye image the game still renders: the horizontal and
+// vertical fractions of the full image, and their product (pixels).
+export function cropRetained(settings: Pick<CropSettings, CropEdge>): { horizontal: number; vertical: number; pixels: number } {
+  const edge = (value: number) => Number.isFinite(value) ? Math.min(cropLimits.max, Math.max(cropLimits.min, value)) : 0
+  const horizontal = 1 - (edge(settings.outer) + edge(settings.inner)) / 100
+  const vertical = 1 - (edge(settings.top) + edge(settings.bottom)) / 100
+  return { horizontal, vertical, pixels: horizontal * vertical }
+}
+
+// Sharpening & Color: the layer post-processes the game's image before the
+// headset shows it. Every value is 0-100. sharpness is the strength of the
+// contrast-adaptive sharpening, 0 = off. brightness, contrast, saturation and
+// the three channel gains are neutral at 50: brightness adds or subtracts up
+// to a quarter of the range, contrast and saturation run from half to double
+// (saturation 0 = greyscale), each gain multiplies its channel by 0.5x-1.5x.
+// All-neutral settings make the layer do nothing. Changes apply live. The
+// layer rejects a file with a value outside 0-100, so values are clamped to
+// whole numbers in range before saving.
+export const imageLimits = { min: 0, max: 100 } as const
+export const imageSettingKeys = ['sharpness', 'brightness', 'contrast', 'saturation', 'gainRed', 'gainGreen', 'gainBlue'] as const
+export type ImageSettingKey = typeof imageSettingKeys[number]
+export type ImageSettings = Record<ImageSettingKey, number>
+
+export const imageNeutral: Readonly<ImageSettings> = {
+  sharpness: 0,
+  brightness: 50,
+  contrast: 50,
+  saturation: 50,
+  gainRed: 50,
+  gainGreen: 50,
+  gainBlue: 50,
+}
+
+export interface ImageProfileConfig {
+  name: string
+  enabled: boolean
+  applicationIds: string[]
+  settings: ImageSettings
+}
+
+export interface ImageModuleConfig {
+  enabled: boolean
+  defaults: ImageSettings
+  profiles: ImageProfileConfig[]
+}
+
+export function defaultImageSettings(): ImageSettings {
+  return { ...imageNeutral }
+}
+
+export function defaultImageModule(): ImageModuleConfig {
+  return { enabled: false, defaults: defaultImageSettings(), profiles: [] }
+}
+
+// Clamps to 0-100 and rounds to a whole number. Not a number: the fallback.
+export function normalizeImageValue(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback
+  }
+  return Math.round(Math.min(imageLimits.max, Math.max(imageLimits.min, value)))
+}
+
+export function normalizeImageSettings(value: unknown, fallback: ImageSettings = defaultImageSettings()): ImageSettings {
+  const source = isRecord(value) ? value : {}
+  const settings = defaultImageSettings()
+  for (const key of imageSettingKeys) {
+    settings[key] = normalizeImageValue(source[key], fallback[key])
+  }
+  return settings
+}
+
+// True when every value is neutral: the layer leaves the image untouched.
+export function imageSettingsNeutral(settings: ImageSettings): boolean {
+  return imageSettingKeys.every((key) => settings[key] === imageNeutral[key])
 }
 
 // Stabilized mirror window (Stabilized Mirror page): the layer opens its own desktop
@@ -1226,6 +1446,8 @@ export interface VectorXRConfig {
     quadviews: QuadViewsModuleConfig
     turbo: TurboModuleConfig
     framegen: FrameGenModuleConfig
+    crop: CropModuleConfig
+    image: ImageModuleConfig
     mirror: MirrorModuleConfig
     headsmoothing: HeadSmoothingModuleConfig
   }
@@ -1566,6 +1788,8 @@ export function defaultConfig(): VectorXRConfig {
         profiles: [],
       },
       framegen: defaultFrameGenModule(),
+      crop: defaultCropModule(),
+      image: defaultImageModule(),
       mirror: defaultMirrorModule(),
       headsmoothing: defaultHeadSmoothingModule(),
     },
@@ -1655,6 +1879,25 @@ export function createQuadViewsProfile(defaultSettings: QuadViewsSettings, appli
 }
 
 export function createFrameGenProfile(defaultSettings: FrameGenSettings, applicationIds: string[] = []): FrameGenProfileConfig {
+  return {
+    name: defaultProfileName(),
+    enabled: true,
+    applicationIds,
+    settings: { ...defaultSettings },
+  }
+}
+
+export function createCropProfile(defaultSettings: CropSettings, applicationIds: string[] = []): CropProfileConfig {
+  return {
+    name: defaultProfileName(),
+    enabled: true,
+    applicationIds,
+    // The fill is an object of its own: a copy, not the defaults'.
+    settings: { ...defaultSettings, fill: { ...(defaultSettings.fill ?? defaultCropFillSettings()) } },
+  }
+}
+
+export function createImageProfile(defaultSettings: ImageSettings, applicationIds: string[] = []): ImageProfileConfig {
   return {
     name: defaultProfileName(),
     enabled: true,
@@ -2492,6 +2735,10 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
   const turbo = isRecord(modules.turbo) ? modules.turbo : {}
   // Optional: configs written before Frame Generation have no framegen block.
   const framegen = isRecord(modules.framegen) ? modules.framegen : {}
+  // Optional: configs written before Performance Crop have no crop block.
+  const crop = isRecord(modules.crop) ? modules.crop : {}
+  // Optional: configs written before Sharpening & Color have no image block.
+  const image = isRecord(modules.image) ? modules.image : {}
   // Optional: configs written before the stabilized mirror window have no mirror block.
   const mirror = isRecord(modules.mirror) ? modules.mirror : {}
   // Optional: configs written before Head Smoothing have no headsmoothing block.
@@ -2501,6 +2748,8 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
   const quadViewsProfileValues = Array.isArray(quadviews.profiles) ? quadviews.profiles : []
   const turboProfileValues = Array.isArray(turbo.profiles) ? turbo.profiles : []
   const frameGenProfileValues = Array.isArray(framegen.profiles) ? framegen.profiles : []
+  const cropProfileValues = Array.isArray(crop.profiles) ? crop.profiles : []
+  const imageProfileValues = Array.isArray(image.profiles) ? image.profiles : []
   const mirrorProfileValues = Array.isArray(mirror.profiles) ? mirror.profiles : []
   const headSmoothingProfileValues = Array.isArray(headsmoothing.profiles) ? headsmoothing.profiles : []
   const legacyTurboExperimental = normalizeTurboExperimental(turbo.experimental)
@@ -2538,6 +2787,8 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
   }
   const quadViewsDefaults = normalizeQuadViewsSettings(quadviews.defaults, fallback.modules.quadviews.defaults)
   const frameGenDefaults = normalizeFrameGenSettings(framegen.defaults, fallback.modules.framegen.defaults)
+  const cropDefaults = normalizeCropSettings(crop.defaults, fallback.modules.crop.defaults)
+  const imageDefaults = normalizeImageSettings(image.defaults, fallback.modules.image.defaults)
   const mirrorDefaults = normalizeMirrorSettings(mirror.defaults, fallback.modules.mirror.defaults)
   const headSmoothingDefaults = normalizeHeadSmoothingSettings(headsmoothing.defaults, fallback.modules.headsmoothing.defaults)
 
@@ -2558,7 +2809,7 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
     },
     applications,
     modules: {
-      ...unknownEntries(modules, ['depthxr', 'pivotxr', 'quadviews', 'turbo', 'framegen', 'mirror', 'headsmoothing']),
+      ...unknownEntries(modules, ['depthxr', 'pivotxr', 'quadviews', 'turbo', 'framegen', 'mirror', 'crop', 'image', 'headsmoothing']),
       depthxr: {
         enabled: normalizeBoolean(depthxr.enabled, fallback.modules.depthxr.enabled),
         defaults: normalizeDepthXRSettings(depthxr.defaults, fallback.modules.depthxr.defaults),
@@ -2712,6 +2963,38 @@ function normalizeVectorXRConfig(value: unknown): VectorXRConfig {
           }
         }),
       },
+      crop: {
+        enabled: normalizeBoolean(crop.enabled, fallback.modules.crop.enabled),
+        defaults: cropDefaults,
+        profiles: cropProfileValues.map((profileValue) => {
+          const profile = isRecord(profileValue) ? profileValue : {}
+          const settings = normalizeCropSettings(profile.settings, cropDefaults)
+          const applicationIds = applicationIdsFromProfile(profile, applications)
+
+          return {
+            name: normalizeString(profile.name, defaultProfileName()),
+            enabled: normalizeBoolean(profile.enabled, true),
+            applicationIds,
+            settings,
+          }
+        }),
+      },
+      image: {
+        enabled: normalizeBoolean(image.enabled, fallback.modules.image.enabled),
+        defaults: imageDefaults,
+        profiles: imageProfileValues.map((profileValue) => {
+          const profile = isRecord(profileValue) ? profileValue : {}
+          const settings = normalizeImageSettings(profile.settings, imageDefaults)
+          const applicationIds = applicationIdsFromProfile(profile, applications)
+
+          return {
+            name: normalizeString(profile.name, defaultProfileName()),
+            enabled: normalizeBoolean(profile.enabled, true),
+            applicationIds,
+            settings,
+          }
+        }),
+      },
       mirror: {
         enabled: normalizeBoolean(mirror.enabled, fallback.modules.mirror.enabled),
         bindings: normalizeInputBindings(mirror.bindings),
@@ -2772,7 +3055,7 @@ export function cloneConfig(config: VectorXRConfig): VectorXRConfig {
   return JSON.parse(JSON.stringify(config)) as VectorXRConfig
 }
 
-export type ModuleId = 'depthxr' | 'pivotxr' | 'quadviews' | 'turbo' | 'framegen'
+export type ModuleId = 'depthxr' | 'pivotxr' | 'quadviews' | 'turbo' | 'framegen' | 'crop' | 'image'
 
 // Read when shown, so a change of language applies.
 export const moduleLabels: Readonly<Record<ModuleId, string>> = {
@@ -2781,6 +3064,8 @@ export const moduleLabels: Readonly<Record<ModuleId, string>> = {
   get quadviews() { return t('model.modules.quadviews') },
   get turbo() { return t('model.modules.turbo') },
   get framegen() { return t('model.modules.framegen') },
+  get crop() { return t('model.modules.crop') },
+  get image() { return t('model.modules.image') },
 }
 
 export interface ModuleApplicationState {
@@ -2793,7 +3078,7 @@ export interface ModuleApplicationState {
 export function moduleStateForApplication(config: VectorXRConfig, moduleId: ModuleId, applicationId: string): ModuleApplicationState {
   const module = config.modules[moduleId]
 
-  const profiles: Array<DepthXRProfileConfig | PivotXRProfileConfig | QuadViewsProfileConfig | TurboProfileConfig | FrameGenProfileConfig> = module.profiles
+  const profiles: Array<DepthXRProfileConfig | PivotXRProfileConfig | QuadViewsProfileConfig | TurboProfileConfig | FrameGenProfileConfig | CropProfileConfig | ImageProfileConfig> = module.profiles
   for (const [index, profile] of profiles.entries()) {
     if (!profile.enabled || !profile.applicationIds.includes(applicationId)) {
       continue
