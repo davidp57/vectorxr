@@ -68,6 +68,10 @@ constexpr Entry kEntries[] = {
     {OsdText::ModuleTurbo, {"Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo", "Turbo"}},
     {OsdText::ModuleFrameGen, {"Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen", "Frame Gen"}},
     {OsdText::ModuleQuadviews, {"Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews", "Quadviews"}},
+    // Performance Crop, a product name (glossary), shortened as Frame Gen is.
+    {OsdText::ModuleCrop, {"Crop", "Crop", "Crop", "Crop", "Crop", "Crop", "Crop", "Crop", "Crop", "Crop", "Crop"}},
+    // Sharpening & Color, while it changes the image.
+    {OsdText::ModuleImage, {"Image", "图像", "Изобр.", "Imagen", "Imagem", "Bild", "画像", "Image", "Obraz", "이미지", "影像"}},
     {OsdText::ModuleHeadSmoothing, {"Head Smoothing", "头部平滑", "Сглаживание головы", "Suavizado de cabeza", "Suavização da cabeça", "Kopfglättung", "頭部スムージング", "Lissage de la tête", "Wygładzanie głowy", "머리 스무딩", "頭部平滑"}},
     {OsdText::Motion, {"Motion: {0}", "运动：{0}", "Движение: {0}", "Movimiento: {0}", "Movimento: {0}", "Bewegung: {0}", "モーション: {0}", "Mouvement : {0}", "Ruch: {0}", "모션: {0}", "運動：{0}"}},
     {OsdText::MotionReleasing, {"Releasing", "释放中", "Отпускание", "Liberando", "Liberando", "Löst", "解除中", "Relâchement", "Zwalnianie", "해제 중", "釋放中"}},
@@ -108,6 +112,8 @@ constexpr Entry kEntries[] = {
     {OsdText::VramUnknown, {"unknown", "未知", "неизвестно", "desconocido", "desconhecido", "unbekannt", "不明", "inconnu", "nieznane", "알 수 없음", "未知"}},
     {OsdText::FrameGenUsesDepth, {"uses depth", "使用深度", "с глубиной", "usa profundidad", "usa profundidade", "nutzt Tiefe", "深度を使用", "utilise la profondeur", "używa głębi", "깊이 사용", "使用深度"}},
     {OsdText::FrameGenUsesMotionVectors, {"uses motion vectors", "使用运动矢量", "с векторами движения", "usa vectores de movimiento", "usa vetores de movimento", "nutzt Bewegungsvektoren", "モーションベクターを使用", "utilise les vecteurs de mouvement", "używa wektorów ruchu", "모션 벡터 사용", "使用運動向量"}},
+    {OsdText::DiagnosticsLayerConflict, {"LAYER CONFLICT", "层冲突", "КОНФЛИКТ СЛОЁВ", "CONFLICTO DE CAPAS", "CONFLITO DE CAMADAS", "EBENENKONFLIKT", "レイヤー競合", "CONFLIT DE COUCHES", "KONFLIKT WARSTW", "레이어 충돌", "層衝突"}},
+    {OsdText::LayerConflictBanner, {"CONFLICTING LAYER  /  {0}  —  CHECK APP", "层冲突  /  {0}  —  请查看应用", "КОНФЛИКТ СЛОЁВ  /  {0}  —  ПРОВЕРЬТЕ ПРИЛОЖЕНИЕ", "CAPA EN CONFLICTO  /  {0}  —  REVISA LA APP", "CAMADA EM CONFLITO  /  {0}  —  VERIFIQUE O APP", "EBENENKONFLIKT  /  {0}  —  APP PRÜFEN", "競合レイヤー  /  {0}  —  アプリを確認", "COUCHE EN CONFLIT  /  {0}  —  VOIR L’APPLI", "KONFLIKT WARSTW  /  {0}  —  SPRAWDŹ APLIKACJĘ", "충돌 레이어  /  {0}  —  앱 확인", "層衝突  /  {0}  —  請查看應用程式"}},
     {OsdText::Link, {"LINK", "链路", "СВЯЗЬ", "ENLACE", "LINK", "LINK", "リンク", "LIAISON", "ŁĄCZE", "링크", "連線"}},
     {OsdText::LinkNone, {"no Steam Link", "无 Steam Link", "нет Steam Link", "sin Steam Link", "sem Steam Link", "kein Steam Link", "Steam Link なし", "pas de Steam Link", "brak Steam Link", "Steam Link 없음", "無 Steam Link"}},
     {OsdText::LinkNoHeadset, {"headset not found", "未找到头显", "гарнитура не найдена", "visor no encontrado", "headset não encontrado", "Headset nicht gefunden", "ヘッドセット未検出", "casque introuvable", "nie znaleziono gogli", "헤드셋을 찾을 수 없음", "找不到頭戴裝置"}},
